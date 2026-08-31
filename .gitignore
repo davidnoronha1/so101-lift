@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[oc]
+*.egg-info/
+
+# Training runs / checkpoints (large; only the curated best model is force-added)
+runs/
+runs_*_train.log
+*.train-*.log
+
+# Deploy/experiment logs
+deploy-*.log
+logs/
+scratchpad/
+
+# Claude Code session state
+.claude/
+
+# Misc scratch outputs
+signcheck_frames/
+fitshards/
+fitshards2/
+fitshards3/

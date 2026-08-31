@@ -1,0 +1,9 @@
+{
+  "_note": "Result of the FIRST signcheck.py (the 'did the arm move the same way as the sim?' render-comparison version), run against SIGN = -1 -1 +1 -1 -1 +1. Kept as a record: the four 'confirmed:false' entries are what motivated flipping all four to +1. Superseded by signcheck.json from the observable-based script.",
+  "arm_base":     {"delta_deg": 30.0, "sign": -1, "confirmed": false},
+  "arm_shoulder": {"delta_deg": 30.0, "sign":  1, "confirmed": true},
+  "arm_bicep":    {"delta_deg": 30.0, "sign": -1, "confirmed": false},
+  "arm_elbow":    {"delta_deg": 30.0, "sign": -1, "confirmed": false},
+  "arm_wrist":    {"delta_deg": 30.0, "sign": -1, "confirmed": false},
+  "arm_gripper":  {"delta_deg": 30.0, "sign":  1, "confirmed": true}
+}

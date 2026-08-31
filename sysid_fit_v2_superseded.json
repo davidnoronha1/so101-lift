@@ -1,0 +1,52 @@
+{
+  "arm_base": {
+    "kp_scale": 1.0,
+    "kv_scale": 1.0,
+    "friction_scale": 16.0,
+    "delay_steps": 3,
+    "rmse_rad": 0.04961754113262343,
+    "at_grid_edge": []
+  },
+  "arm_shoulder": {
+    "kp_scale": 0.4,
+    "kv_scale": 0.5,
+    "friction_scale": 0.25,
+    "delay_steps": 3,
+    "rmse_rad": 0.05497443430497193,
+    "at_grid_edge": [
+      "friction"
+    ]
+  },
+  "arm_bicep": {
+    "kp_scale": 1.7,
+    "kv_scale": 2.0,
+    "friction_scale": 16.0,
+    "delay_steps": 3,
+    "rmse_rad": 0.059605147560607884,
+    "at_grid_edge": []
+  },
+  "arm_elbow": {
+    "kp_scale": 2.2,
+    "kv_scale": 2.0,
+    "friction_scale": 16.0,
+    "delay_steps": 2,
+    "rmse_rad": 0.04809237203351198,
+    "at_grid_edge": []
+  },
+  "arm_wrist": {
+    "kp_scale": 2.2,
+    "kv_scale": 2.0,
+    "friction_scale": 16.0,
+    "delay_steps": 2,
+    "rmse_rad": 0.04696317736292633,
+    "at_grid_edge": []
+  },
+  "arm_gripper": {
+    "kp_scale": 1.0,
+    "kv_scale": 1.0,
+    "friction_scale": 8.0,
+    "delay_steps": 3,
+    "rmse_rad": 0.04754927998565541,
+    "at_grid_edge": []
+  }
+}

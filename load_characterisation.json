@@ -1,0 +1,61 @@
+{
+  "gripper": {
+    "air": {
+      "load": 0.04692082111436951,
+      "std": 6.938893903907228e-18,
+      "settled_ticks": 2213.0,
+      "commanded_ticks": 2204.3418391774185
+    },
+    "cube": {
+      "load": 0.15640273704789837,
+      "std": 2.7755575615628914e-17,
+      "settled_ticks": 2241.0,
+      "commanded_ticks": 2204.3418391774185
+    },
+    "separation_sigma": 112.00000000000001,
+    "separation_counts": 112.00000000000001,
+    "usable": true,
+    "deploy_map": {
+      "air": 0.04692082111436951,
+      "cube": 0.15640273704789837,
+      "knee": 0.10166177908113394,
+      "sim_air": -0.007,
+      "sim_cube": -1.0
+    }
+  },
+  "gravity": {
+    "arm_base": {
+      "tau_span": 3.789758669591575e-08,
+      "usable": false
+    },
+    "arm_shoulder": {
+      "tau_span": 1.1324468419257243,
+      "slope": -0.018592175680621357,
+      "offset": 0.04529723226233202,
+      "r2": 0.0157242288534698,
+      "usable": false
+    },
+    "arm_bicep": {
+      "tau_span": 0.670578679382636,
+      "slope": 0.15242157022608327,
+      "offset": 0.16569321827970881,
+      "r2": 0.09307891044489613,
+      "usable": false
+    },
+    "arm_elbow": {
+      "tau_span": 0.17535436649858482,
+      "slope": 0.169658724385845,
+      "offset": 0.02225431758042392,
+      "r2": 0.18325880864409372,
+      "usable": false
+    },
+    "arm_wrist": {
+      "tau_span": 0.006995365175946642,
+      "usable": false
+    },
+    "arm_gripper": {
+      "tau_span": 0.011723158655032869,
+      "usable": false
+    }
+  }
+}

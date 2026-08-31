@@ -1,0 +1,15 @@
+CB (97352) exited Fri Aug 28 12:15:14 IST 2026
+obs normalized from runs/CB_pixlift_from_scratch/best_vecnormalize.pkl
+runs/CB_pixlift_from_scratch/best_model.zip  riser=0.015  zero_load=True  max_delta=0.03  lift_height=0.08  (6 seeds/cell)
+cube z = +0.0001   annulus r[0.180,0.270] ang[-98,-82]
+
+  r\ang    -98   -94   -90   -86   -82
+  0.185   0.83  0.83  1.00  1.00  1.00
+  0.205   0.83  0.83  1.00  0.83  1.00
+  0.225   0.50  1.00  1.00  1.00  0.83
+  0.245   0.33  0.83  0.67  1.00  0.67
+  0.265   0.83  1.00  1.00  1.00  0.50
+
+overall LIFT success across annulus grid: 0.853
+mean terminal cube height: 93.0 mm (lift_height = 80 mm)
+mean terminal yaw error (grasped): 11.7 deg (want < ~8; removes deploy --align-before-close)

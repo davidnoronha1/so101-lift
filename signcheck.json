@@ -1,0 +1,92 @@
+{
+  "arm_base": {
+    "observable": "yaw",
+    "sim_value": 29.99990725297826,
+    "sim_answer": "the arm swung ANTI-CLOCKWISE",
+    "user_answer": "the arm swung ANTI-CLOCKWISE",
+    "all_observables": {
+      "height": 1.4042443396977689e-05,
+      "jaw": 1.3877787807814457e-14,
+      "yaw": 29.99990725297826,
+      "tilt": 1.4052835664290427e-05,
+      "roll": 0.0
+    },
+    "sign": -1,
+    "confirmed": true
+  },
+  "arm_shoulder": {
+    "observable": "height",
+    "sim_value": -16.589745238401555,
+    "sim_answer": "the gripper moved DOWN",
+    "user_answer": "the gripper moved DOWN",
+    "all_observables": {
+      "height": -16.589745238401555,
+      "jaw": 0.0,
+      "yaw": 0.3234038988416046,
+      "tilt": -29.647787898761468,
+      "roll": 0.0
+    },
+    "sign": 1,
+    "confirmed": true
+  },
+  "arm_bicep": {
+    "observable": "height",
+    "sim_value": -13.693187936038703,
+    "sim_answer": "the gripper moved DOWN",
+    "user_answer": "the gripper moved DOWN",
+    "all_observables": {
+      "height": -13.693187936038703,
+      "jaw": 0.0,
+      "yaw": -0.25260243238849966,
+      "tilt": -29.647787898761468,
+      "roll": 0.0
+    },
+    "sign": 1,
+    "confirmed": true
+  },
+  "arm_elbow": {
+    "observable": "tilt",
+    "sim_value": -29.6477878987615,
+    "sim_answer": "the gripper tilted DOWN toward the table",
+    "user_answer": "the gripper tilted DOWN toward the table",
+    "all_observables": {
+      "height": -6.76703522722332,
+      "jaw": 1.3877787807814457e-14,
+      "yaw": -0.13688274984735926,
+      "tilt": -29.6477878987615,
+      "roll": 0.0
+    },
+    "sign": 1,
+    "confirmed": true
+  },
+  "arm_wrist": {
+    "observable": "roll",
+    "sim_value": -29.73873795770514,
+    "sim_answer": "the jaws rolled ANTI-CLOCKWISE",
+    "user_answer": "the jaws rolled ANTI-CLOCKWISE",
+    "all_observables": {
+      "height": 1.0318848957500903,
+      "jaw": 0.0,
+      "yaw": 0.47953136420355236,
+      "tilt": 4.278743121516799,
+      "roll": -29.73873795770514
+    },
+    "sign": 1,
+    "confirmed": true
+  },
+  "arm_gripper": {
+    "observable": "jaw",
+    "sim_value": 22.534418745136257,
+    "sim_answer": "the jaws OPENED",
+    "user_answer": "the jaws OPENED",
+    "all_observables": {
+      "height": -0.1025108814914466,
+      "jaw": 22.534418745136257,
+      "yaw": -1.7188481948300023,
+      "tilt": 0.0,
+      "roll": 0.00017415570796706716
+    },
+    "sign": 1,
+    "confirmed": true
+  }
+}
