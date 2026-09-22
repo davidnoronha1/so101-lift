@@ -42,12 +42,14 @@ must be clear of the arm's swept volume -- it only needs to be SEEN, not reached
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 
 import cv2
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import aruco_pose as AP
 import so101_calib as C
 
@@ -302,7 +304,7 @@ def main():
     p.add_argument("--port", required=True)
     p.add_argument("--camera", type=int, default=0)
     p.add_argument("--calib", default="hardware_setup/calibration.npz")
-    p.add_argument("--out", default="hand_eye.npy")
+    p.add_argument("--out", default="calibration/hand_eye.npy")
     p.add_argument("--marker-size", type=float, default=MARKER_M,
                    help="black square edge in metres, NOT the white border")
     p.add_argument("--frames-per-pose", type=int, default=FRAMES_PER_POSE,

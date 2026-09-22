@@ -23,10 +23,11 @@ ON POWER. Ctrl-C freezes and exits.
     python fk_audit.py --port /dev/ttyACM0
 """
 from __future__ import annotations
-import argparse, sys, time
+import argparse, os, sys, time
 import numpy as np
 import mujoco
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 from deploy import build_bus, read_rad, write_rad, would_collide
 from lift_env import _SCENE, TaskConfig

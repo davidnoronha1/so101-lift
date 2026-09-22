@@ -9,7 +9,11 @@ sign flip) means a calibration offset that would also break the policy's actions
     python read_pose.py --port /dev/ttyACM0
 """
 import argparse
+import os
+import sys
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 from deploy import build_bus, read_rad
 

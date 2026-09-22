@@ -30,32 +30,47 @@ python so101_calib.py              # prints safe limits, runs round-trip self-te
 | `aruco_pose.py` | cube pose from ArUco. Shared verbatim by sim and hardware |
 | `lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
 | `train_sac.py` | SAC/PPO with easy→mid→full DR curriculum (despite the name, `--algo ppo` is what produced the shipped checkpoint) |
-| `hardware_setup/` | scripts to calibrate a **new/different physical arm** from scratch — camera intrinsics, zero pose, tick ranges. See below. |
+| `eval_policy.py` / `smoke_test.py` | evaluate a checkpoint / pre-flight sanity checks, sim-only |
+| `deploy.py` / `deploy_hybrid.py` / `demo.sh` | run a trained policy on the real arm |
+| `hardware_setup/` | bring a **new physical arm** up from zero — camera intrinsics, zero pose, tick ranges. See below. |
+| `calibration/` | ongoing per-arm calibration/characterisation, run on an arm already brought up. See below. |
+| `diagnostics/` | one-off investigation/ablation scripts behind specific reward/DR/training design decisions — not required to run anything, kept so those decisions can be independently re-checked on a new setup. |
+| `docs/` | narrative write-ups (`STORY.md`, `TRAINING.md`, `RL.md`, `SIM_PT1.md`) and `docs/dev-log/` (raw session notes, not needed to run anything). |
 
 ## Bringing up a new arm
 
 Run these once per physical arm, in order, before trusting any of the hardcoded
-constants in `so101_calib.py` / `lift_env.py` for that arm:
+constants in `so101_calib.py` / `lift_env.py` for that arm. All commands assume
+you `cd` to the repo root first.
 
 1. `hardware_setup/calibrate_camera.py` — camera intrinsics → `hardware_setup/calibration.npz`
-   (checkerboard; needed by `hand_eye.py`, `deploy.py`, `marker_view.py`, `check_localization.py`).
+   (checkerboard; needed by `calibration/hand_eye.py`, `deploy.py`, `calibration/marker_view.py`,
+   `calibration/check_localization.py`).
 2. `hardware_setup/rangetest.py` / `hardware_setup/log_range_of_motion.py` — sweep each joint,
    confirm/measure factory tick ranges against `hardware_setup/NOTES.md`.
 3. `hardware_setup/midpt_calib.py` + `hardware_setup/zeropos.py` — find and confirm the tick
    set that lands the arm in the sim's zero pose (`TICK_ZERO`).
-4. `signcheck.py` — measure per-joint `SIGN`. **Use this, not `verify_on_hardware.py`'s sign
-   result** — `verify_on_hardware.py` asks a human to judge direction from a written sentence,
-   which was wrong on 3/6 joints on this arm; `signcheck.py` asks a frame-independent physical
-   question instead and is the corrected method.
-5. `sysid.py` — fit `kp`/damping/friction/latency from real step responses; `kp_sweep.py`
-   checks which joints' `kp` is actually identified by that fit vs. tie-breaking on a flat
-   optimum.
-6. `measure_backlash.py` — per-joint commanded-delta deadband.
-7. `hand_eye.py` — eye-in-hand extrinsics (wrist camera → gripper frame) → `hand_eye.npy`.
-8. `fk_audit.py` — check the real base-mounting height against `scene_lift.xml`'s assumed
-   z=0 plane; feeds `TaskConfig`'s riser-height constant.
-9. `check_deploy_limits.py` / `check_localization.py` — sanity-check the collision guard and
-   the composed FK+hand-eye+intrinsics localization before running `deploy.py` live.
+4. `calibration/signcheck.py` — measure per-joint `SIGN`. **Use this, not
+   `calibration/verify_on_hardware.py`'s sign result** — `verify_on_hardware.py` asks a human to
+   judge direction from a written sentence, which was wrong on 3/6 joints on this arm;
+   `signcheck.py` asks a frame-independent physical question instead and is the corrected method.
+5. `calibration/sysid.py` — fit `kp`/damping/friction/latency from real step responses;
+   `calibration/kp_sweep.py` checks which joints' `kp` is actually identified by that fit vs.
+   tie-breaking on a flat optimum.
+6. `calibration/measure_backlash.py` — per-joint commanded-delta deadband.
+7. `calibration/hand_eye.py` — eye-in-hand extrinsics (wrist camera → gripper frame) →
+   `calibration/hand_eye.npy`.
+8. `calibration/fk_audit.py` — check the real base-mounting height against `scene_lift.xml`'s
+   assumed z=0 plane; feeds `TaskConfig`'s riser-height constant.
+9. `calibration/check_deploy_limits.py` / `calibration/check_localization.py` — sanity-check
+   the collision guard and the composed FK+hand-eye+intrinsics localization before running
+   `deploy.py` live.
+
+For deeper re-derivation of design decisions (not per-arm constants) see `diagnostics/` —
+e.g. `diagnostics/align_check.py` (does the alignment reward term separate a face grasp from
+a diagonal one), `diagnostics/img_dr_bias.py`/`img_dr_check.py` (does image DR bias the
+detected cube pose), `diagnostics/ablate_mid.py`/`diagnostics/sweep_mid_dr.sh` (which DR
+component actually costs the most).
 
 Update the constants these scripts report (`JOINTS`/`SIGN`/`TICK_LO`/`TICK_HI` in
 `so101_calib.py`; DR ranges and `base_riser_mm` in `lift_env.py`) by hand — none of this is
@@ -79,7 +94,7 @@ rate does not, the problem is grip force or the `on_table` gate.
 `runs/CB_pixlift_from_scratch/` holds the best checkpoint from the current
 best-performing training run (`best_model.zip` + `best_vecnormalize.pkl`,
 PPO, from-scratch with a success-gated lift curriculum, 0.85 held-lift rate
-in sim; see `STORY.md` and `TRAINING.md` for the full run history). Not yet
+in sim; see `docs/STORY.md` and `docs/TRAINING.md` for the full run history). Not yet
 validated on hardware. All other run directories, checkpoints, and training
 logs are excluded from this repo — see `.gitignore`.
 
@@ -128,7 +143,7 @@ calibration file changes. `ticks_to_norm100()` exists only for lerobot interop.
 
 These are placeholders chosen to be plausible, not measured:
 
-- ~~**`TICK_ZERO`**~~ — **RESOLVED.** `scripts/zeropos.py` drives the arm to the
+- ~~**`TICK_ZERO`**~~ — **RESOLVED.** `hardware_setup/zeropos.py` drives the arm to the
   factory-range midpoints as raw ticks; that is the set that lands the arm in
   the sim's zero pose. The one-tooth (14.4°, 164 tick) failure mode is ruled
   out. The factory tick ranges themselves are also confirmed good; disregard the
@@ -144,7 +159,7 @@ These are placeholders chosen to be plausible, not measured:
 - **`action_delay_steps=(0,3)`** — measure true command→motion latency on your
   serial bus at 6 servos.
 - **`backlash_rad=0.010`** — measure gearbox slop directly.
-- ~~**Camera intrinsics**~~ — **RESOLVED.** `camera/calibrate.py` now fixes k3,
+- ~~**Camera intrinsics**~~ — **RESOLVED.** `hardware_setup/calibrate_camera.py` now fixes k3,
   reports FOV against the spec sheet, and rejects outlier frames. 126/141
   frames: `cy=242.0` (true 240), `fx/fy=1.003`, monotonic radial curve, 52.2°
   diagonal against a 55° spec. RMS is 1.61 px and should stay there — see the
@@ -222,14 +237,13 @@ rather than by hand; all six faces converged to exact integer matrices.
 - **`control_hz` defaults to 20** and must equal your deploy rate. LeRobot's
   HIL-SERL real-robot config defaults to 10.
 
-## Next scripts to write
+## Original build order (historical — all three now exist)
 
-1. `verify_on_hardware.py` — measure `TICK_ZERO` and per-joint sign. Do this first.
-2. `sysid.py` — fit `kp` / `damping` / `frictionloss` / `armature` / latency from
-   real step responses, then narrow the DR ranges around the fitted values.
-3. `deploy.py` — real-arm rollout. Should be a thin shim: read ticks →
-   `ticks_to_rad` → policy → `rad_to_ticks` → write. If it exceeds ~50 lines,
-   something has leaked across the boundary.
+1. `calibration/verify_on_hardware.py` — measure `TICK_ZERO` and per-joint sign.
+2. `calibration/sysid.py` — fit `kp` / `damping` / `frictionloss` / `armature` / latency
+   from real step responses, then narrow the DR ranges around the fitted values.
+3. `deploy.py` — real-arm rollout. A thin shim: read ticks → `ticks_to_rad` → policy →
+   `rad_to_ticks` → write.
 
 ## Validation ladder
 

@@ -20,12 +20,14 @@ parallel one that could quietly drift.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 
 import cv2
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import aruco_pose as AP
 
 

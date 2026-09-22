@@ -1,7 +1,7 @@
 """Why do grasps not convert to lifts? Roll out a checkpoint and record, per
 episode, what actually happened after the first grasp."""
 import os, pickle, sys, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from stable_baselines3 import PPO, SAC
 from lift_env import SO101LiftEnv, DRConfig
 from train_sac import make_cfg

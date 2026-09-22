@@ -34,11 +34,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 
 # Probe sizes in ticks. 1 tick = 2*pi/4096 rad = 0.088 deg. The guessed 0.010 rad

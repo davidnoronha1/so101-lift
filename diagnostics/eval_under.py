@@ -1,7 +1,7 @@
 """Score a checkpoint under an arbitrary stage's DR. Separates 'the plant jump
 broke the policy' from 'training broke the policy'."""
 import os, sys, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from stable_baselines3 import SAC
 from lift_env import SO101LiftEnv, DRConfig
 from train_sac import make_cfg

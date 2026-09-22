@@ -9,11 +9,11 @@ something has leaked across the sim2real boundary and the two sides will drift.
     python deploy.py --ckpt runs/vision/best_model.zip --port /dev/ttyACM1 --camera 0
 
 PRE-FLIGHT, in order -- do not skip:
-  1. python signcheck.py --port ...   must print ALL CHECKED JOINTS MATCH.
+  1. python calibration/signcheck.py --port ...   must print ALL CHECKED JOINTS MATCH.
      DONE 2026-08-07 (arm_base -1, rest +1). Re-run after any re-horn or servo
      swap -- do NOT use verify_on_hardware.py, its `measured_sign` came from a
      human reading a prose description and it was wrong on three of six.
-  2. camera/calibrate.py must have been run; calibration.npz drives the geometry
+  2. hardware_setup/calibrate_camera.py must have been run; calibration.npz drives the geometry
   3. hand-eye extrinsics: --hand-eye maps the camera into the Fixed_Jaw frame.
      Without it the cube position is in camera coordinates and meaningless.
      STILL TO DO -- this is the only remaining blocker.
@@ -514,8 +514,8 @@ def main():
                         "silent garbage, so this must match training.")
     p.add_argument("--port", required=True)
     p.add_argument("--camera", type=int, default=0)
-    p.add_argument("--calib", default="../camera/calibration.npz")
-    p.add_argument("--hand-eye", default="hand_eye.npy",
+    p.add_argument("--calib", default="hardware_setup/calibration.npz")
+    p.add_argument("--hand-eye", default="calibration/hand_eye.npy",
                    help="4x4 camera pose in the Fixed_Jaw frame")
     p.add_argument("--control-hz", type=float, default=20.0,
                    help="MUST match TaskConfig.control_hz the policy trained at")

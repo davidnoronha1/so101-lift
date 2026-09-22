@@ -20,9 +20,12 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
+import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 from deploy import would_collide     # the exact guard deploy.py runs
 

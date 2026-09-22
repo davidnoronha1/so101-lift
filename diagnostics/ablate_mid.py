@@ -1,7 +1,7 @@
 """Which part of mid's DR costs the most? Score K zero-shot with one component
 reverted to its easy/default value at a time."""
 import os, sys, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from stable_baselines3 import SAC
 from lift_env import SO101LiftEnv, DRConfig, TaskConfig
 from train_sac import make_cfg

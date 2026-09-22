@@ -18,11 +18,13 @@ box = one of the calibration markers (6/7); grey = some other id in view.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import cv2
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import aruco_pose as AP
 from hand_eye import MARKER_IDS, MARKER_M   # same ids + size as the real run
 

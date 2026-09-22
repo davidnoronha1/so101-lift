@@ -104,7 +104,7 @@
                 <geom type="mesh" mesh="Fixed_Jaw" class="visual"/>
                 <geom type="mesh" mesh="Fixed_Jaw_Motor" class="motor_visual"/>
                 <!-- Pose is as-mounted and left alone. fovy corrected from the
-                     inherited Menagerie 58 to the real lens: camera/calibrate.py
+                     inherited Menagerie 58 to the real lens: hardware_setup/calibrate_camera.py
                      on 126 frames gives fy=815.8 at 640x480 -> 32.8 deg vertical
                      (52.2 deg diagonal), and the spec sheet's 55 deg diagonal
                      independently implies 34.7 deg vertical. Both agree 58 was

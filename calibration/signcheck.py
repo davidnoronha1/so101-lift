@@ -75,6 +75,7 @@ import time
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 
 DELTA_DEG = 30.0          # visible by eye, well inside every joint's travel

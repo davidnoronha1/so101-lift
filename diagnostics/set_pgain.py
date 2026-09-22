@@ -27,8 +27,11 @@ arm_bicep should drop toward 0. If they still lag, step --p up (48 -> 64 -> 96);
 if a joint buzzes/oscillates, step back down.
 """
 import argparse
+import os
+import sys
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import so101_calib as C
 from deploy import build_bus
 

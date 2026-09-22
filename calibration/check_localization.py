@@ -17,12 +17,14 @@ math deploy.py runs. Reads the arm pose but NEVER writes to the servos.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 
 import cv2
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import aruco_pose as AP
 import so101_calib as C
 from deploy import build_bus, read_rad, fk_camera_pose
@@ -33,7 +35,7 @@ def main():
     p.add_argument("--port", required=True)
     p.add_argument("--camera", type=int, default=0)
     p.add_argument("--calib", default="hardware_setup/calibration.npz")
-    p.add_argument("--hand-eye", default="hand_eye.npy")
+    p.add_argument("--hand-eye", default="calibration/hand_eye.npy")
     p.add_argument("--marker-size", type=float, default=None, metavar="M",
                    help="physical black-square edge in metres (e.g. 0.020). The "
                         "module default (23.84mm) is the SIM mesh size; the real "

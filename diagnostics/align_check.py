@@ -7,7 +7,7 @@ to learn from, and the change is cosmetic.
 import os
 import sys
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lift_env import SO101LiftEnv, TaskConfig
 
 cfg = TaskConfig()
