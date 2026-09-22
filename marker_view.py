@@ -98,7 +98,7 @@ def status_bar(frame, seen):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--camera", type=int, default=0)
-    p.add_argument("--calib", default="../camera/calibration.npz")
+    p.add_argument("--calib", default="hardware_setup/calibration.npz")
     p.add_argument("--marker-size", type=float, default=MARKER_M,
                    help="black square edge in metres (measure the black, not the border)")
     p.add_argument("--frames", type=int, default=0,

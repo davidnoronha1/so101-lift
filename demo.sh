@@ -17,7 +17,7 @@
 #    policy's gripper channel drifts open mid-lift. Arm stays policy-driven.
 # Settle is OFF (it made CB stop-start, 9x too slow). Place the cube ~22cm dead
 # ahead. Load auto-zeroed. Residual: grasp ~11-12deg off a face (align_floor can't
-# tighten it). The old fully-scripted hybrid is preserved as deploy_hybrid.py.
+# tighten it).
 ../.venv/bin/python deploy.py \
   --ckpt runs/CB_pixlift_from_scratch/best_model.zip --vecnormalize auto \
   --port /dev/ttyACM0 --camera 0 --hand-eye hand_eye.npy --marker-size 0.020 \

@@ -5,12 +5,18 @@ Menagerie `trs_so_arm100` model. Geometry is inherited from the SO-ARM100 CAD;
 everything that differs on this arm (motor IDs, tick ranges, normalization mode,
 joint naming) lives in `so101_calib.py`.
 
+Licensed Apache-2.0 (see `LICENSE`). `so_arm100.xml`/`assets/*.stl` derive from
+[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)'s
+`trs_so_arm100`, and `rewards.py` is vendored from the sibling `so101-nexus`
+project — both Apache-2.0. Development session notes (not needed to run
+anything) are archived under `docs/dev-log/`.
+
 ## Install
 
 ```bash
-pip install mujoco gymnasium stable-baselines3
-export MUJOCO_GL=egl        # or osmesa; required for render()
-python so101_calib.py        # prints safe limits, runs round-trip self-test
+pip install -r requirements.txt   # lerobot[full] is hardware-only; skip it for sim-only work
+export MUJOCO_GL=egl              # or osmesa; required for render()
+python so101_calib.py              # prints safe limits, runs round-trip self-test
 ```
 
 ## Files
@@ -23,7 +29,38 @@ python so101_calib.py        # prints safe limits, runs round-trip self-test
 | `rewards.py` | reward/grasp primitives vendored from `so101-nexus` |
 | `aruco_pose.py` | cube pose from ArUco. Shared verbatim by sim and hardware |
 | `lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
-| `train_sac.py` | SAC with easy→mid→full DR curriculum |
+| `train_sac.py` | SAC/PPO with easy→mid→full DR curriculum (despite the name, `--algo ppo` is what produced the shipped checkpoint) |
+| `hardware_setup/` | scripts to calibrate a **new/different physical arm** from scratch — camera intrinsics, zero pose, tick ranges. See below. |
+
+## Bringing up a new arm
+
+Run these once per physical arm, in order, before trusting any of the hardcoded
+constants in `so101_calib.py` / `lift_env.py` for that arm:
+
+1. `hardware_setup/calibrate_camera.py` — camera intrinsics → `hardware_setup/calibration.npz`
+   (checkerboard; needed by `hand_eye.py`, `deploy.py`, `marker_view.py`, `check_localization.py`).
+2. `hardware_setup/rangetest.py` / `hardware_setup/log_range_of_motion.py` — sweep each joint,
+   confirm/measure factory tick ranges against `hardware_setup/NOTES.md`.
+3. `hardware_setup/midpt_calib.py` + `hardware_setup/zeropos.py` — find and confirm the tick
+   set that lands the arm in the sim's zero pose (`TICK_ZERO`).
+4. `signcheck.py` — measure per-joint `SIGN`. **Use this, not `verify_on_hardware.py`'s sign
+   result** — `verify_on_hardware.py` asks a human to judge direction from a written sentence,
+   which was wrong on 3/6 joints on this arm; `signcheck.py` asks a frame-independent physical
+   question instead and is the corrected method.
+5. `sysid.py` — fit `kp`/damping/friction/latency from real step responses; `kp_sweep.py`
+   checks which joints' `kp` is actually identified by that fit vs. tie-breaking on a flat
+   optimum.
+6. `measure_backlash.py` — per-joint commanded-delta deadband.
+7. `hand_eye.py` — eye-in-hand extrinsics (wrist camera → gripper frame) → `hand_eye.npy`.
+8. `fk_audit.py` — check the real base-mounting height against `scene_lift.xml`'s assumed
+   z=0 plane; feeds `TaskConfig`'s riser-height constant.
+9. `check_deploy_limits.py` / `check_localization.py` — sanity-check the collision guard and
+   the composed FK+hand-eye+intrinsics localization before running `deploy.py` live.
+
+Update the constants these scripts report (`JOINTS`/`SIGN`/`TICK_LO`/`TICK_HI` in
+`so101_calib.py`; DR ranges and `base_riser_mm` in `lift_env.py`) by hand — none of this is
+read from the JSON/NPZ files at runtime, it's baked into the source as measured constants
+with a citation comment.
 
 ## Quick start
 

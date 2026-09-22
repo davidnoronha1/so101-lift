@@ -1,0 +1,14 @@
+# Versions this repo was developed and validated against (see README for
+# MUJOCO_GL and hardware-specific setup notes).
+mujoco==3.12.0
+gymnasium==1.3.0
+stable-baselines3==2.9.0
+torch==2.11.0
+opencv-python-headless==4.13.0.92
+imageio==2.37.4
+numpy==2.2.6
+
+# Only required for the hardware scripts (verify_on_hardware.py, sysid.py,
+# hand_eye.py, deploy.py, hardware_setup/*.py, etc.) — not for sim-only
+# training/eval (train_sac.py, eval_policy.py, smoke_test.py).
+lerobot[full]==0.6.1

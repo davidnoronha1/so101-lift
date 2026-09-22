@@ -301,7 +301,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--port", required=True)
     p.add_argument("--camera", type=int, default=0)
-    p.add_argument("--calib", default="../camera/calibration.npz")
+    p.add_argument("--calib", default="hardware_setup/calibration.npz")
     p.add_argument("--out", default="hand_eye.npy")
     p.add_argument("--marker-size", type=float, default=MARKER_M,
                    help="black square edge in metres, NOT the white border")

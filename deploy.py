@@ -368,7 +368,7 @@ def main():
                         "silent garbage, so this must match training.")
     p.add_argument("--port", required=True)
     p.add_argument("--camera", type=int, default=0)
-    p.add_argument("--calib", default="../camera/calibration.npz")
+    p.add_argument("--calib", default="hardware_setup/calibration.npz")
     p.add_argument("--hand-eye", default="hand_eye.npy",
                    help="4x4 camera pose in the Fixed_Jaw frame")
     p.add_argument("--control-hz", type=float, default=20.0,

@@ -3,11 +3,11 @@
 Answers whether a joint's kp is actually identified by the data or whether the
 grid search is tie-breaking along a flat optimum.
 """
-import sys, json
+import os, sys, json
 import numpy as np
 import mujoco
 
-sys.path.insert(0, "/path/to/so101-lift")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import so101_calib as C
 from sysid import _simulate, PENETRATION_M, MAX_PENETRATING_CONTACTS
 from lift_env import _SCENE
