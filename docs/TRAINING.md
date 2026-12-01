@@ -91,4 +91,4 @@ The policy's raw output does jitter somewhat (mean per-step action change ~0.28,
 
 ## 7. Current state / open item
 
-CB is trained, profiled well in simulation, and is the deployment target in `demo.sh`. The one honest unresolved question is whether the ~11-12° grasp-angle residual causes it to clip a cube corner on real hardware (a lower-severity version of this happened once before, at 13°, in an older run). That's a hardware test, not a training question — retraining more on this specific issue (CC) already proved counterproductive.
+CB is trained, profiled well in simulation, and is the deployment target in `scripts/deployment/demo.sh`. The one honest unresolved question is whether the ~11-12° grasp-angle residual causes it to clip a cube corner on real hardware (a lower-severity version of this happened once before, at 13°, in an older run). That's a hardware test, not a training question — retraining more on this specific issue (CC) already proved counterproductive.

@@ -8,7 +8,7 @@ opencv-python-headless==4.13.0.92
 imageio==2.37.4
 numpy==2.2.6
 
-# Only required for the hardware scripts (verify_on_hardware.py, sysid.py,
+# Only required for the hardware scripts (signcheck.py, sysid.py,
 # hand_eye.py, deploy.py, hardware_setup/*.py, etc.) — not for sim-only
 # training/eval (train_sac.py, eval_policy.py, smoke_test.py).
 lerobot[full]==0.6.1

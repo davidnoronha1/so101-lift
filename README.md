@@ -1,260 +1,114 @@
-# so101_lift — sim2real cube-lift env for `custom_arm_follower_v1`
+# SO101 Lift
 
-MuJoCo/Gymnasium environment for grasp-and-lift RL on the custom SO-101 arm, built on the
-Menagerie `trs_so_arm100` model. Geometry is inherited from the SO-ARM100 CAD;
-everything that differs on this arm (motor IDs, tick ranges, normalization mode,
-joint naming) lives in `so101_calib.py`.
+A six-servo robot arm learns to pick up a 30 mm cube and hold it **8 cm above its starting height**. The policy trains in MuJoCo on a model of the SO-101-style follower arm. On the physical arm, a wrist camera locates the cube and the same policy commands the joints.
 
-Licensed Apache-2.0 (see `LICENSE`). `so_arm100.xml`/`assets/*.stl` derive from
-[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)'s
-`trs_so_arm100`, and `rewards.py` is vendored from the sibling `so101-nexus`
-project — both Apache-2.0. Development session notes (not needed to run
-anything) are archived under `docs/dev-log/`.
+![Three frames from a MuJoCo rollout showing the open gripper above the cube, the jaws closing around it, and the cube held clear of the table](docs/images/cb-lift.jpg)
 
-## Install
+*One rollout of the shipped PPO policy, CB, from left to right. The cube finished 94 mm above its starting height.*
 
-```bash
-pip install -r requirements.txt   # lerobot[full] is hardware-only; skip it for sim-only work
-export MUJOCO_GL=egl              # or osmesa; required for render()
-python so101_calib.py              # prints safe limits, runs round-trip self-test
+**How well does it work?** CB achieved **85.3% held-lift success** across 150 simulated trials covering 25 cube positions, with a mean terminal lift of 93 mm. That benchmark supplied the initial cube pose from the simulator. The earlier hybrid controller demonstrated a physical pick-and-lift using a learned grasp and a scripted lift. A hardware success rate for CB is still unreported. [Training results](docs/TRAINING.md) · [Hardware experiments](docs/dev-log/CC9.md)
+
+## How the arm decides what to do
+
+The camera answers “where is the cube?” once, before the reach. After that, the controller reads the joints on every step. This lets the gripper pass in front of the marker without losing its target.
+
+```mermaid
+flowchart TD
+    S["Simulation · cube pose at reset"] --> O["30-value observation"]
+    C["Hardware · wrist image at start"] --> V["ArUco + camera calibration + arm kinematics"]
+    V --> O
+    J["Current joint state and gripper position"] --> O
+    O --> N["Normalize using CB's saved statistics"]
+    N --> P["PPO policy · six joint deltas at 20 Hz"]
+    P --> M["Training · MuJoCo moves the arm and scores the lift"]
+    P --> H["Deployment · filter and check targets, then command servos"]
+    M --> J
+    H --> J
 ```
 
-## Files
+**Perception.** Each face of the cube carries an ArUco marker. The detector estimates the cube pose relative to the camera. Hand-eye calibration locates the camera on the gripper, and the measured joint angles locate the gripper relative to the base. Together these give the policy a cube position and yaw in the arm’s coordinate frame. The simulator can use either its known cube pose or the same image detector. [Pose estimator](so101_lift/aruco_pose.py) · [Hand-eye calibration](scripts/calibration/hand_eye.py)
 
-| file | role |
-|---|---|
-| `so101_calib.py` | tick↔radian bridge. **The only place raw ticks may appear.** |
-| `scene_lift.xml` | table, 30 mm cube with 6 ArUco faces. **Only camera is `wrist`** |
-| `so_arm100.xml` | Menagerie model + wrist camera |
-| `rewards.py` | reward/grasp primitives vendored from `so101-nexus` |
-| `aruco_pose.py` | cube pose from ArUco. Shared verbatim by sim and hardware |
-| `lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
-| `train_sac.py` | SAC/PPO with easy→mid→full DR curriculum (despite the name, `--algo ppo` is what produced the shipped checkpoint) |
-| `eval_policy.py` / `smoke_test.py` | evaluate a checkpoint / pre-flight sanity checks, sim-only |
-| `deploy.py` / `deploy_hybrid.py` / `demo.sh` | run a trained policy on the real arm |
-| `hardware_setup/` | bring a **new physical arm** up from zero — camera intrinsics, zero pose, tick ranges. See below. |
-| `calibration/` | ongoing per-arm calibration/characterisation, run on an arm already brought up. See below. |
-| `diagnostics/` | one-off investigation/ablation scripts behind specific reward/DR/training design decisions — not required to run anything, kept so those decisions can be independently re-checked on a new setup. |
-| `docs/` | narrative write-ups (`STORY.md`, `TRAINING.md`, `RL.md`, `SIM_PT1.md`) and `docs/dev-log/` (raw session notes, not needed to run anything). |
+<img src="calibration/home_wristcam.png" alt="Simulated wrist-camera view at home, with markers visible on two cube faces" width="360">
 
-## Bringing up a new arm
+*The simulated wrist camera at home. Either visible face can identify the cube before the arm descends.*
 
-Run these once per physical arm, in order, before trusting any of the hardcoded
-constants in `so101_calib.py` / `lift_env.py` for that arm. All commands assume
-you `cd` to the repo root first.
+**Policy and training.** The observation contains joint angles, velocities, load channels (zeroed for CB), gripper position and opening, cube position and yaw, and the offset from gripper to cube. PPO outputs one small move per joint, capped at 0.03 radians per control step for CB. During training, MuJoCo checks for opposing forces on the two jaws and measures how far the cube rises. A held lift earns task success. [Gymnasium environment](so101_lift/sim/lift_env.py) · [Trainer](so101_lift/training/train_sac.py)
 
-1. `hardware_setup/calibrate_camera.py` — camera intrinsics → `hardware_setup/calibration.npz`
-   (checkerboard; needed by `calibration/hand_eye.py`, `deploy.py`, `calibration/marker_view.py`,
-   `calibration/check_localization.py`).
-2. `hardware_setup/rangetest.py` / `hardware_setup/log_range_of_motion.py` — sweep each joint,
-   confirm/measure factory tick ranges against `hardware_setup/NOTES.md`.
-3. `hardware_setup/midpt_calib.py` + `hardware_setup/zeropos.py` — find and confirm the tick
-   set that lands the arm in the sim's zero pose (`TICK_ZERO`).
-4. `calibration/signcheck.py` — measure per-joint `SIGN`. **Use this, not
-   `calibration/verify_on_hardware.py`'s sign result** — `verify_on_hardware.py` asks a human to
-   judge direction from a written sentence, which was wrong on 3/6 joints on this arm;
-   `signcheck.py` asks a frame-independent physical question instead and is the corrected method.
-5. `calibration/sysid.py` — fit `kp`/damping/friction/latency from real step responses;
-   `calibration/kp_sweep.py` checks which joints' `kp` is actually identified by that fit vs.
-   tie-breaking on a flat optimum.
-6. `calibration/measure_backlash.py` — per-joint commanded-delta deadband.
-7. `calibration/hand_eye.py` — eye-in-hand extrinsics (wrist camera → gripper frame) →
-   `calibration/hand_eye.npy`.
-8. `calibration/fk_audit.py` — check the real base-mounting height against `scene_lift.xml`'s
-   assumed z=0 plane; feeds `TaskConfig`'s riser-height constant.
-9. `calibration/check_deploy_limits.py` / `calibration/check_localization.py` — sanity-check
-   the collision guard and the composed FK+hand-eye+intrinsics localization before running
-   `deploy.py` live.
+**Hardware control.** The deployment loop pairs the policy with its saved observation statistics, checks proposed targets against joint limits and simulated collisions, then converts radians to servo ticks. The demo smooths the commands and keeps the jaw clamped once it closes on the cube. CB controls the arm throughout the lift. [Calibration and units](so101_lift/so101_calib.py) · [Deployment loop](so101_lift/deployment/deploy.py) · [Demo settings](scripts/deployment/demo.sh)
 
-For deeper re-derivation of design decisions (not per-arm constants) see `diagnostics/` —
-e.g. `diagnostics/align_check.py` (does the alignment reward term separate a face grasp from
-a diagonal one), `diagnostics/img_dr_bias.py`/`img_dr_check.py` (does image DR bias the
-detected cube pose), `diagnostics/ablate_mid.py`/`diagnostics/sweep_mid_dr.sh` (which DR
-component actually costs the most).
+## What changed between the first grasp and the learned lift?
 
-Update the constants these scripts report (`JOINTS`/`SIGN`/`TICK_LO`/`TICK_HI` in
-`so101_calib.py`; DR ranges and `base_riser_mm` in `lift_env.py`) by hand — none of this is
-read from the JSON/NPZ files at runtime, it's baked into the source as measured constants
-with a citation comment.
+1. **The gripper folded into the upper arm.** Each joint could be within its limits while two links still collided. We taught the simulator to end an episode on that collision and gave the policy a simpler first objective, a firm, sustained grasp. Run BH recorded zero collisions in 60 simulation trials. On hardware it reached the table about 24 mm beside the cube. [Grasp experiments](docs/dev-log/CC6.md)
 
-## Quick start
+2. **The real table and the simulated table were at different heights.** We replayed the miss in simulation and measured the physical gripper at known poses. The base sat about 15 mm higher than the model assumed. Early retrains appeared to hit a ceiling even after we lowered the virtual table. MuJoCo was still resolving contact against the old plane. Recomputing its model constants made the physics match the intended geometry. [Physical measurements](docs/dev-log/CC7.md) · [Contact-plane diagnosis](docs/dev-log/CC9.md)
+
+3. **The servos lagged behind successive targets.** Extra training variation did little for a miss that kept landing on the same side. In the grasp controller, waiting for the arm to approach each target cut the lateral error from about 25 mm to 5–6 mm. With a reliable grasp, a scripted upward motion produced the first end-to-end hardware lift. That controller is preserved in [deploy_hybrid.py](so101_lift/deployment/deploy_hybrid.py). [Hardware trials](docs/dev-log/CC9.md)
+
+4. **A policy that had mastered grasping struggled to discover lifting.** Five attempts to extend the grasp policy fell short. We trained reach, grasp, and lift together from scratch and let recent success determine the difficulty. The first target was 5 mm. Once success reached 50% over at least 150 recent episodes, the target rose by 7.5 mm, up to 80 mm. CB reached the full target after roughly 502,000 training steps. Later attempts to square the grasp or reduce jitter scored below CB, so CB remains the shipped checkpoint. [Curriculum and run comparisons](docs/dev-log/CC10.md) · [Full project story](docs/STORY.md)
+
+## Where the code lives
+
+| Package | Responsibility |
+| --- | --- |
+| [sim](so101_lift/sim/) | MuJoCo environment, task configuration, rewards and smoke checks |
+| [training](so101_lift/training/) | SAC and PPO training, curriculum callbacks, checkpoint loading and evaluation |
+| [deployment](so101_lift/deployment/) | Learned and hybrid controllers, camera preflight, servo commands and collision checks |
+
+Bench commands live under [scripts/](scripts/), grouped into hardware setup, calibration, deployment, and diagnostics. The MuJoCo XML files are in [scenes/](scenes/), and rig measurements are in [calibration/](calibration/).
+
+The two sides share [joint calibration](so101_lift/so101_calib.py), [cube detection](so101_lift/aruco_pose.py), and the [30-value observation layout](so101_lift/observation.py). Run package commands with `python -m` from the repository root.
+
+## Run it in simulation
+
+From the repository root, in a Python environment with the project dependencies:
 
 ```bash
-python train_sac.py --stage easy --steps 300000
-python train_sac.py --stage mid  --steps 800000  --init runs/easy/final.zip
-python train_sac.py --stage full --steps 1500000 --init runs/mid/final.zip
+# Install the simulation packages. LeRobot is used by the hardware tools.
+python -m pip install -r <(sed '/^lerobot\[/d' requirements.txt)
+export MUJOCO_GL=egl
+
+python -m so101_lift.so101_calib                     # Check joint limits and tick/radian conversion
+python -m so101_lift.sim.smoke_test --obs privileged    # Exercise the simulated task and reward
+python -m so101_lift.sim.smoke_test --obs aruco         # Include the wrist camera and marker detector
 ```
 
-Watch `task/grasp_rate` and `task/lift_rate` separately in TensorBoard. If grasp
-rate is flat, the problem is approach/alignment. If grasp rate climbs but lift
-rate does not, the problem is grip force or the `on_table` gate.
+To start a new PPO experiment, install TensorBoard for training logs and run the easy stage. This is a starter run. The shipped CB used the height curriculum and settings described above.
 
-## Included model
+```bash
+python -m pip install tensorboard
+python -m so101_lift.training.train_sac --algo ppo --stage easy --steps 300000
+```
 
-`runs/CB_pixlift_from_scratch/` holds the best checkpoint from the current
-best-performing training run (`best_model.zip` + `best_vecnormalize.pkl`,
-PPO, from-scratch with a success-gated lift curriculum, 0.85 held-lift rate
-in sim; see `docs/STORY.md` and `docs/TRAINING.md` for the full run history). Not yet
-validated on hardware. All other run directories, checkpoints, and training
-logs are excluded from this repo — see `.gitignore`.
+Run the held-lift benchmark with the same 150 simulated trials reported above.
 
----
+```bash
+python -m so101_lift.training.benchmark
+```
 
-## Findings from validating against your hardware notes
+CB’s [checkpoint and normalization statistics](runs/CB_pixlift_from_scratch/) belong together. The standalone [evaluation script](so101_lift/training/eval_policy.py) loads SAC checkpoints. Both deployment controllers use the [checkpoint loader](so101_lift/training/policy.py) to apply CB’s saved statistics.
 
-**1. `arm_base` is 71° narrower on hardware than in the stock model.**
+### Diagnostics
 
-| joint | MJCF | hw span (rad) | sim span (rad) | |
-|---|---|---|---|---|
-| arm_base | Rotation | 2.592 | 3.840 | **hw 71° narrower** |
-| arm_shoulder | Pitch | 3.623 | 3.494 | ok |
-| arm_bicep | Elbow | 3.387 | 3.314 | ok |
-| arm_elbow | Wrist_Pitch | 3.514 | 3.320 | hw 11° wider |
-| arm_wrist | Wrist_Roll | 5.886 | 5.580 | hw 18° wider |
-| arm_gripper | Jaw | 2.470 | 1.924 | hw 31° wider |
+```bash
+python scripts/diagnostics/image_dr.py
+python scripts/diagnostics/score_policy.py runs/CB_pixlift_from_scratch/best_model.zip --sweep
+```
 
-`safe_joint_limits()` returns the intersection and the env applies it to both
-`jnt_range` and `actuator_ctrlrange` at load. Without this, the policy learns
-base rotations the arm cannot reach.
+The first command measures how image randomization affects ArUco detection. The second compares a fixed checkpoint across mid-stage domain randomization settings. Use the benchmark above to reproduce CB’s reported result. To run the mid-stage training ablation with the smoothness penalty disabled, pass `--stage mid --action-delta-penalty 0` to the trainer.
 
-**2. The workspace faces −Y, not +X.** The base body sits at
-`pos="0 -0.0452 0.0165"`; at home the grasp point is ≈ `(-0.03, -0.24, 0.12)`.
-Cube spawn is therefore an annulus centred on `-π/2`. Verified reachable by
-damped-least-squares IK at grasp height: 11/11 across ±50°, r = 0.14–0.29 m.
-The `arm_base` limit caps sweep at ±74°, so ±50° leaves margin.
+## Run it on a physical arm
 
-**3. Joint naming is offset by one from SO-100/101.** `arm_elbow` (ID 14) is the
-**wrist flex** joint; `arm_bicep` (ID 13) is the elbow. Swapping these produces a
-policy that looks correct in sim and folds the arm into the table on hardware.
+Install the full [requirements](requirements.txt), including LeRobot. Calibration values in this repository describe one particular arm and camera mount.
 
-**4. Leader/follower gripper bias = 0.230 rad (13.2°).** Leader min is 2050
-ticks, follower 1900. A leader reading of 0 commands the follower 13.2° further
-closed than the leader physically was. `gripper_leader_bias_rad()` returns this;
-subtract it from teleop demo gripper targets or the policy learns it as truth.
+1. **Measure the arm and camera.** Use the [hardware setup tools](scripts/hardware_setup/) for camera intrinsics, joint ranges, and the zero pose. Save the camera intrinsics with `--out calibration/calibration.npz`. Confirm each joint’s direction with [signcheck.py](scripts/calibration/signcheck.py).
+2. **Match the simulator to the rig.** Measure [servo response](scripts/calibration/sysid.py), [backlash](scripts/calibration/measure_backlash.py), the [camera-to-gripper transform](scripts/calibration/hand_eye.py), and [base height](scripts/calibration/fk_audit.py). Apply the measured joint constants in [so101_calib.py](so101_lift/so101_calib.py) and model settings in [config.py](so101_lift/sim/config.py).
+3. **Check the composed system.** Verify [localization](scripts/calibration/check_localization.py) against a known cube position and run the [collision-limit checks](scripts/calibration/check_deploy_limits.py).
+4. **Run the demo.** Review the interpreter path, serial port, camera index, marker size, and calibration paths in [scripts/deployment/demo.sh](scripts/deployment/demo.sh). Place the cube about 22 cm straight ahead. On a calibrated rig, `./scripts/deployment/demo.sh` homes the arm and sends live motor commands.
 
-**5. Do not use `RANGE_0_100` as an action space.** One unit is 3.3° on
-`arm_wrist` and 2.0° on `arm_bicep`, so identical exploration noise produces
-unequal physical motion per joint, and the mapping silently changes if the
-calibration file changes. `ticks_to_norm100()` exists only for lerobot interop.
+Deployment writes timestamped logs to `logs/deploy/`. Saved training transcripts live in `logs/training/`, and sign-check frames and past calibration fits live in `logs/calibration/`. Model checkpoints live in `runs/`.
 
----
+For the underlying design decisions, see the [simulation notes](docs/SIM_PT1.md), [reward and RL notes](docs/RL.md), and [diagnostic experiments](scripts/diagnostics/).
 
-## Unmeasured quantities — fix before trusting any transfer
+## License and credits
 
-These are placeholders chosen to be plausible, not measured:
-
-- ~~**`TICK_ZERO`**~~ — **RESOLVED.** `hardware_setup/zeropos.py` drives the arm to the
-  factory-range midpoints as raw ticks; that is the set that lands the arm in
-  the sim's zero pose. The one-tooth (14.4°, 164 tick) failure mode is ruled
-  out. The factory tick ranges themselves are also confirmed good; disregard the
-  ROM sweep CSVs. **Per-joint `SIGN` is still unverified.**
-- **`DRConfig` actuator ranges** (`kp` ±30%, damping/friction 0.5–2.5×) — fit
-  these from real STS3215 step responses with `sysid.py`. There is already
-  evidence they are wrong: in `hardware_verification.json` the steady-state
-  settle error at the zero pose is **+41 ticks on `arm_bicep` and +33 on
-  `arm_shoulder`** (3.6° and 2.9°) against ≤2 ticks on the three joints that
-  carry no weight. That is gravity droop against a finite `kp`, i.e. the real
-  servo is softer than the MJCF's `kp=50`, and it is a per-joint effect the
-  current uniform ±30% band does not represent.
-- **`action_delay_steps=(0,3)`** — measure true command→motion latency on your
-  serial bus at 6 servos.
-- **`backlash_rad=0.010`** — measure gearbox slop directly.
-- ~~**Camera intrinsics**~~ — **RESOLVED.** `hardware_setup/calibrate_camera.py` now fixes k3,
-  reports FOV against the spec sheet, and rejects outlier frames. 126/141
-  frames: `cy=242.0` (true 240), `fx/fy=1.003`, monotonic radial curve, 52.2°
-  diagonal against a 55° spec. RMS is 1.61 px and should stay there — see the
-  `calibrate_with_rejection` docstring for why chasing it lower makes the
-  calibration worse.
-- ~~**Wrist camera FOV**~~ — **RESOLVED.** `fovy` corrected 58 → 32.8 in
-  `so_arm100.xml`. Calibration (32.8° vertical) and the spec sheet (55°
-  diagonal → 34.7° vertical) agree independently; the inherited Menagerie value
-  was wrong by ~1.75x in solid angle.
-- **Wrist camera extrinsics.** Eye-in-hand, so `T_cam_in_base` is FK-dependent
-  and must be solved (`cv2.calibrateHandEye`) against a table anchor marker.
-- ~~**Per-joint `SIGN`**~~ — **RESOLVED, and it was wrong.** `verify_on_hardware.py`
-  swept each follower joint ~31° and recorded the physical direction
-  (`hardware_verification.json`). **Four of six were the opposite of the
-  previous blanket `+1`:** `arm_base`, `arm_bicep`, `arm_elbow`, `arm_wrist` are
-  all `-1`. Left unmeasured, each would have been mirror-imaged on hardware
-  while sim looked perfect. `safe_joint_limits()` is unaffected — `TICK_ZERO` is
-  the tick midpoint, so both endpoints map to `mid ± halfspan` regardless of
-  sign — so nothing about the trained policy changes; only the deploy-time
-  tick↔rad direction does.
-
-## ArUco perception — measured, not assumed
-
-The markers rendered **mirrored** until the `marker_quad` texcoord winding was
-fixed in `scene_lift.xml`; OpenCV cannot detect a mirrored marker, so
-`detectMarkers` returned `None` on every frame while the scene looked perfectly
-correct to a human. Two further things `aruco_pose.py` gets right because they
-were measured:
-
-- `solvePnP` must be given the **black marker** size (23.84 mm), not the quad
-  size (29.8 mm). The PNGs carry a 20% white quiet zone; passing the quad scales
-  every depth estimate by 1.25.
-- Subpixel corner refinement is on by default. It roughly halves position error.
-
-Accuracy against MuJoCo ground truth, cube upright on the table across the spawn
-annulus, 300 poses, external rig camera:
-
-| resolution | detect rate | position median | p90 | yaw median |
-|---|---|---|---|---|
-| 640×480 | 64% | 8.98 mm | 13.1 mm | 0.51° |
-| 1280×960 | 66% | **3.27 mm** | 11.0 mm | 0.14° |
-
-`DRConfig.obs_cube_noise_m = 0.004` is about right for the median at 1280×960
-but understates the tail — the error distribution is heavier than Gaussian.
-`_FACE_ROT` in `aruco_pose.py` was derived numerically from 150 rendered poses
-rather than by hand; all six faces converged to exact integer matrices.
-
-## Design notes
-
-- **Action = joint delta in radians**, not Cartesian. Cartesian explores better,
-  but needs an IK layer whose failure modes differ between sim and hardware.
-  Joint deltas map 1:1 onto an STS3215 position command and stay auditable.
-- **Every sub-goal enters the reward as a potential delta**, never as a raw
-  state value. Reaching, grasping and lifting are each a strict subset of
-  success's completion surface, so a raw term pays out every step forever and
-  the policy learns to park in a high-potential state. The earlier version of
-  this env did exactly that: measured over an episode, grasping the cube and
-  hovering just below the success height returned **155** against **76** for
-  actually completing the lift, in 5/5 seeds. Structure now follows
-  `so101-nexus`'s `MuJoCoPickLift-v1`
-  (`so101-nexus/src/so101_nexus/mujoco/base_env.py:1091`), whose weights sum to
-  1.0 and whose terminal step is lifted to the full budget, so success is always
-  the global maximum. Current ordering: scripted lift **1.45**, hover **0.36**,
-  random **−0.66**.
-- **Grasp requires load and opposition, not just contact.** Both jaw sets must
-  carry ≥0.5 N of normal force *and* their force-weighted contact normals must
-  oppose (`dot ≤ −0.3`). Bilateral contact alone cannot distinguish a pinch from
-  a straddle, where both jaws rest on the same face of a cube still supported by
-  the table — which bears no load but unlocks the whole lift term.
-- **The smoothness penalty is sized against measurements.** At 0.002 it bills a
-  scripted grasp 0.029 and random flailing 0.61. At the obvious-looking 0.01 the
-  ratio is identical but random exploration costs 3.07, an order of magnitude
-  more than the entire telescoped reach potential (0.21), so the policy learns
-  to stop moving before it learns to reach.
-- **`control_hz` defaults to 20** and must equal your deploy rate. LeRobot's
-  HIL-SERL real-robot config defaults to 10.
-
-## Original build order (historical — all three now exist)
-
-1. `calibration/verify_on_hardware.py` — measure `TICK_ZERO` and per-joint sign.
-2. `calibration/sysid.py` — fit `kp` / `damping` / `frictionloss` / `armature` / latency
-   from real step responses, then narrow the DR ranges around the fitted values.
-3. `deploy.py` — real-arm rollout. A thin shim: read ticks → `ticks_to_rad` → policy →
-   `rad_to_ticks` → write.
-
-## Validation ladder
-
-Do not jump from sim to closed-loop hardware:
-
-1. Drive the real arm by hand, mirror in MuJoCo, confirm they agree. If they
-   don't, stop — it's a units or sign bug, not an RL problem.
-2. Sim2sim: retrain or replay under a different solver/contact config.
-3. Open-loop replay of a sim trajectory on hardware at low torque limits;
-   compare per-joint tracking error. Isolates actuator gap from policy gap.
-4. Closed-loop with kill switch and reduced workspace bounds.
-
-If sim success is >90% and real is <20%, do not tune the policy — that ratio
-almost always means a systematic interface bug, not a physics gap.
+[Apache 2.0](LICENSE). The arm geometry and meshes derive from the SO-ARM100 model in [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie). The [reward primitives](so101_lift/sim/rewards.py) come from the Apache-2.0 `so101-nexus` project.

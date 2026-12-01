@@ -15,15 +15,15 @@ measured, hardware calibration is verified — but no policy grasps reliably yet
 | file | role |
 |---|---|
 | `so101_calib.py` | tick↔radian bridge. **The only place raw ticks may appear.** |
-| `scene_lift.xml` | table, 30 mm cube with 6 ArUco faces, `wrist` camera only |
-| `so_arm100.xml` | Menagerie model + wrist camera (`fovy` corrected) |
+| `scenes/scene_lift.xml` | table, 30 mm cube with 6 ArUco faces, `wrist` camera only |
+| `scenes/so_arm100.xml` | Menagerie model + wrist camera (`fovy` corrected) |
 | `rewards.py` | reward/grasp primitives vendored from `so101-nexus` |
 | `aruco_pose.py` | cube pose from ArUco. **Shared verbatim by sim and hardware** |
 | `lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
 | `smoke_test.py` | pre-flight gate — run before every campaign |
 | `train_sac.py` | SAC, `easy → mid → full → vision` |
 | `eval_policy.py` | checkpoint eval + privileged-vs-aruco gap + mp4 |
-| `verify_on_hardware.py` | measures `SIGN`, re-checks `TICK_ZERO` |
+| `scripts/calibration/signcheck.py` | verifies joint directions against the simulated motion |
 | `sysid.py` | fits actuator params to real step responses |
 | `measure_load.py` | characterises `Present_Load` for the observation |
 | `deploy.py` | real-arm rollout. Thin shim by design |
@@ -53,7 +53,7 @@ step is lifted to the full budget so it is always the global maximum.
 The marker textures rendered **mirrored**, and OpenCV cannot detect a mirrored
 marker. `detectMarkers` returned `None` on every frame while the scene looked
 perfectly correct to a human. Fixed by reversing the `marker_quad` texcoord
-winding in `scene_lift.xml`.
+winding in `scenes/scene_lift.xml`.
 
 Two further measured corrections:
 - `solvePnP` must be given the **black marker** size (23.84 mm), not the quad
@@ -63,7 +63,7 @@ Two further measured corrections:
 
 ### 2.3 The wrist camera FOV was wrong by 1.75× in solid angle
 
-`so_arm100.xml` inherited `fovy="58"`. The real lens is **32.8°** vertical
+`scenes/so_arm100.xml` inherited `fovy="58"`. The real lens is **32.8°** vertical
 (calibration) / 34.7° (spec sheet's 55° diagonal) — two independent sources
 agreeing. The sim was roughly twice as generous about seeing the cube:
 detection at episode start was 56% at `fovy=58` and 29% at 32.9. Corrected.
@@ -363,18 +363,18 @@ action does nothing on the real arm). `cube_mass`, `cube_friction`,
 ```bash
 export MUJOCO_GL=egl
 
-python smoke_test.py --obs aruco            # 12 checks, gate: scripted grasp ≥85%
-python train_sac.py --stage easy   --steps 300000  --envs 12
-python train_sac.py --stage mid    --steps 800000  --init runs/easy/final.zip
-python train_sac.py --stage full   --steps 1500000 --init runs/mid/final.zip
-python train_sac.py --stage vision --steps 500000  --init runs/full/final.zip
-python eval_policy.py --ckpt runs/vision/best_model.zip --obs both --video out.mp4
+python -m so101_lift.sim.smoke_test --obs aruco            # 12 checks, gate: scripted grasp ≥85%
+python -m so101_lift.training.train_sac --stage easy   --steps 300000  --envs 12
+python -m so101_lift.training.train_sac --stage mid    --steps 800000  --init runs/easy/final.zip
+python -m so101_lift.training.train_sac --stage full   --steps 1500000 --init runs/mid/final.zip
+python -m so101_lift.training.train_sac --stage vision --steps 500000  --init runs/full/final.zip
+python -m so101_lift.training.eval_policy --ckpt runs/vision/best_model.zip --obs both --video out.mp4
 
 # hardware, in this order
-python verify_on_hardware.py --port /dev/ttyACM1     # SIGN — done
-python sysid.py record --port /dev/ttyACM1           # step responses — done
-python measure_load.py --port /dev/ttyACM0           # Present_Load — done
-python deploy.py --ckpt ... --port /dev/ttyACM1 --camera 0
+python scripts/calibration/signcheck.py --port /dev/ttyACM1
+python scripts/calibration/sysid.py record --port /dev/ttyACM1           # step responses — done
+python scripts/calibration/measure_load.py --port /dev/ttyACM0           # Present_Load — done
+python -m so101_lift.deployment.deploy --ckpt ... --port /dev/ttyACM1 --camera 0
 ```
 
 Watch `task/grasp_rate` and `task/lift_rate` separately — flat grasp rate is

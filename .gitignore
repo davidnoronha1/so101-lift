@@ -11,7 +11,7 @@ runs_*_train.log
 # Deploy/experiment logs
 deploy-*.log
 logs/
-scratchpad/
+/calibration/calibration.npz
 
 # Claude Code session state
 .claude/

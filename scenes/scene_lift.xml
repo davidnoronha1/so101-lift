@@ -1,0 +1,90 @@
+<mujoco model="custom_arm_lift">
+  <include file="so_arm100.xml"/>
+
+  <option timestep="0.002" cone="elliptic" impratio="10"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <global azimuth="120" elevation="-25" offwidth="1280" offheight="960"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="tabletex" builtin="checker" mark="edge"
+             rgb1="0.55 0.55 0.58" rgb2="0.62 0.62 0.65" markrgb="0.4 0.4 0.4"
+             width="300" height="300"/>
+    <material name="table" texture="tabletex" texuniform="true" texrepeat="8 8" reflectance="0.05"/>
+    <material name="cube" rgba="0.85 0.25 0.2 1"/>
+
+    <texture type="2d" name="aruco0" file="../assets/aruco/id0.png"/>
+    <texture type="2d" name="aruco1" file="../assets/aruco/id1.png"/>
+    <texture type="2d" name="aruco2" file="../assets/aruco/id2.png"/>
+    <texture type="2d" name="aruco3" file="../assets/aruco/id3.png"/>
+    <texture type="2d" name="aruco4" file="../assets/aruco/id4.png"/>
+    <texture type="2d" name="aruco5" file="../assets/aruco/id5.png"/>
+    <!-- Marker quad. Two things here are load-bearing and were both wrong:
+
+         1. texcoord u is REVERSED relative to the vertex order. MuJoCo renders
+            the naive mapping ("0 0  1 0  1 1  0 1") mirrored, and OpenCV cannot
+            detect a mirrored ArUco marker -- detectMarkers returns None on the
+            render but the correct id on the same frame flipped. This is the
+            difference between the perception stack working and returning
+            nothing at all, and it is invisible unless you run a detector.
+         2. The quad is +/-0.0149, not +/-0.01, so it covers the whole 30mm cube
+            face. The PNGs carry a 20% white quiet zone (the black marker spans
+            256 of 320 px), so a 20mm quad leaves only a 16mm detectable marker
+            and costs ~2x of usable detection range. -->
+    <mesh name="marker_quad" inertia="shell"
+          vertex="-0.0149 -0.0149 0  0.0149 -0.0149 0  0.0149 0.0149 0  -0.0149 0.0149 0"
+          texcoord="1 0  0 0  0 1  1 1"
+          face="0 1 2  0 2 3"/>
+    <material name="aruco0_mat" texture="aruco0" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco1_mat" texture="aruco1" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco2_mat" texture="aruco2" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco3_mat" texture="aruco3" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco4_mat" texture="aruco4" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco5_mat" texture="aruco5" texuniform="true" specular="0" shininess="0"/>
+  </asset>
+
+  <worldbody>
+    <light name="key"  pos="0.3 -0.3 1.2" dir="-0.2 0.2 -1" directional="true" diffuse="0.7 0.7 0.7"/>
+    <light name="fill" pos="-0.3 0.3 0.9" dir="0.2 -0.2 -1" directional="true" diffuse="0.3 0.3 0.3"/>
+
+    <!-- Table top is the z=0 plane, coincident with the arm base mounting face. -->
+    <geom name="table" type="plane" size="0 0 0.05" material="table"
+          friction="0.9 0.005 0.0001"/>
+
+    <!-- Static pose is only what the viewer shows; reset() overwrites the
+         freejoint. Kept inside the spawn annulus so `make sim-lift` shows the
+         cube where the task actually puts it. -->
+    <body name="cube" pos="0 -0.22 0.015">
+      <freejoint name="cube_free"/>
+      <inertial pos="0 0 0" mass="0.020" diaginertia="3e-6 3e-6 3e-6"/>
+      <geom name="cube" type="box" size="0.015 0.015 0.015" material="cube"
+            friction="1.0 0.01 0.001" solimp="0.95 0.99 0.001" solref="0.004 1"/>
+
+      <!-- 20mm ArUco markers (DICT_4X4_50), one per face, visual-only (no collision/mass).
+           Flat quad meshes with explicit texcoords are used because MuJoCo's automatic
+           box UV mapping does not map 2D textures cleanly on faces perpendicular to X/Y. -->
+      <geom name="cube_marker0" type="mesh" mesh="marker_quad" pos="0.0151 0 0" quat="0.7071068 0 0.7071068 0"
+            material="aruco0_mat" contype="0" conaffinity="0" density="0" group="1"/>
+      <geom name="cube_marker1" type="mesh" mesh="marker_quad" pos="-0.0151 0 0" quat="0.7071068 0 -0.7071068 0"
+            material="aruco1_mat" contype="0" conaffinity="0" density="0" group="1"/>
+      <geom name="cube_marker2" type="mesh" mesh="marker_quad" pos="0 0.0151 0" quat="0.7071068 -0.7071068 0 0"
+            material="aruco2_mat" contype="0" conaffinity="0" density="0" group="1"/>
+      <geom name="cube_marker3" type="mesh" mesh="marker_quad" pos="0 -0.0151 0" quat="0.7071068 0.7071068 0 0"
+            material="aruco3_mat" contype="0" conaffinity="0" density="0" group="1"/>
+      <geom name="cube_marker4" type="mesh" mesh="marker_quad" pos="0 0 0.0151" quat="1 0 0 0"
+            material="aruco4_mat" contype="0" conaffinity="0" density="0" group="1"/>
+      <geom name="cube_marker5" type="mesh" mesh="marker_quad" pos="0 0 -0.0151" quat="0 1 0 0"
+            material="aruco5_mat" contype="0" conaffinity="0" density="0" group="1"/>
+    </body>
+
+    <!-- Visual-only goal marker at the lift height threshold. -->
+    <site name="lift_goal" pos="0 -0.22 0.12" size="0.006" rgba="0.2 0.9 0.3 0.35"/>
+  </worldbody>
+
+  <sensor>
+    <framepos name="cube_pos" objtype="body" objname="cube"/>
+  </sensor>
+</mujoco>
