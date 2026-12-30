@@ -38,12 +38,12 @@
           vertex="-0.0149 -0.0149 0  0.0149 -0.0149 0  0.0149 0.0149 0  -0.0149 0.0149 0"
           texcoord="1 0  0 0  0 1  1 1"
           face="0 1 2  0 2 3"/>
-    <material name="aruco0_mat" texture="aruco0" texuniform="true" specular="0" shininess="0"/>
-    <material name="aruco1_mat" texture="aruco1" texuniform="true" specular="0" shininess="0"/>
-    <material name="aruco2_mat" texture="aruco2" texuniform="true" specular="0" shininess="0"/>
-    <material name="aruco3_mat" texture="aruco3" texuniform="true" specular="0" shininess="0"/>
-    <material name="aruco4_mat" texture="aruco4" texuniform="true" specular="0" shininess="0"/>
-    <material name="aruco5_mat" texture="aruco5" texuniform="true" specular="0" shininess="0"/>
+    <material name="aruco0_mat" texture="aruco0" specular="0" shininess="0"/>
+    <material name="aruco1_mat" texture="aruco1" specular="0" shininess="0"/>
+    <material name="aruco2_mat" texture="aruco2" specular="0" shininess="0"/>
+    <material name="aruco3_mat" texture="aruco3" specular="0" shininess="0"/>
+    <material name="aruco4_mat" texture="aruco4" specular="0" shininess="0"/>
+    <material name="aruco5_mat" texture="aruco5" specular="0" shininess="0"/>
   </asset>
 
   <worldbody>
