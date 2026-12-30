@@ -42,7 +42,7 @@ def main():
         would_collide(np.array([-0.175, -1.57, 1.57, 1.57, -1.57, 1.4]))
     except ImportError:
         raise SystemExit("mujoco not importable here -- run on the bench venv, "
-                         "e.g. /mnt/shared/DAVID/SO101/.venv/bin/python")
+                         "e.g. .venv/bin/python")
 
     if a.log:
         qs = [np.array(json.loads(l.split(" tick ", 1)[1])["q"])

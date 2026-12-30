@@ -1,16 +1,18 @@
 Custom SO-101 Arm — hardware & CLI notes
-================================
+========================================
 
 Robot types
 -----------
-This arm is NOT so100_follower/so101_follower. Use these custom types:
+This arm is NOT a stock so100_follower/so101_follower. For LeRobot CLI use
+(teleoperation, recording) it needs custom robot/teleoperator classes in a
+LeRobot fork, which are not part of this repository. In these notes they are
+called:
 
   --robot.type=custom_arm_follower_v1     (follower arm)
   --teleop.type=custom_arm_leader_v1      (leader arm)
 
-Code lives at:
-  src/lerobot/robots/custom_arm_follower_v1/
-  src/lerobot/teleoperators/custom_arm_leader_v1/
+The code in this repository does not need them: it talks to the servos
+directly through lerobot's FeetechMotorsBus (so101_lift/deployment/servos.py).
 
 Power supply
 ------------

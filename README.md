@@ -1,6 +1,10 @@
-# SO101 Lift
+# so101-lift
 
-A six-servo robot arm learns to pick up a 30 mm cube and hold it **8 cm above its starting height**. The policy trains in MuJoCo on a model of the SO-101-style follower arm. On the physical arm, a wrist camera locates the cube and the same policy commands the joints.
+Sim-to-real reinforcement learning for a low-cost six-servo arm: a PPO policy trained in MuJoCo learns to pick up a 30 mm cube and hold it **8 cm above its starting height**, then runs on the physical arm with a wrist camera and ArUco markers locating the cube.
+
+The arm is an SO-101-style follower (Feetech STS3215 servos) with its own servo IDs, joint naming and tick ranges; [docs/HARDWARE.md](docs/HARDWARE.md) lists the differences from a stock SO-101.
+
+**Tech stack:** Python, MuJoCo, Gymnasium, Stable-Baselines3 (PPO/SAC), PyTorch, OpenCV (ArUco, camera and hand-eye calibration), LeRobot's Feetech motor bus for hardware.
 
 ![Three frames from a MuJoCo rollout showing the open gripper above the cube, the jaws closing around it, and the cube held clear of the table](docs/images/cb-lift.jpg)
 

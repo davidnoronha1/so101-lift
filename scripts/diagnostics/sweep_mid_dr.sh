@@ -1,7 +1,7 @@
 #!/bin/bash
 # Compare mid-stage training with one DR component disabled per run.
 set -u
-V=/mnt/shared/DAVID/SO101/.venv/bin/python
+V=${PYTHON:-python}
 STEPS=250000
 INIT=runs/S1_delay11/best_model.zip
 mkdir -p logs/sweep runs/sweep
