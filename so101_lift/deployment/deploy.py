@@ -177,8 +177,8 @@ def main():
             # Load obs is fed as ZEROS (raw_load=None): the policy trained with
             # zero_load, so the OOD hardware Present_Load is never used. The cube is
             # the ONE-SHOT latch from the home view (base frame, FK-stable); there is
-            # no closed-loop re-detection (it lost the cube on descent and dragged the
-            # target worse -- CC8).
+            # no closed-loop re-detection (tried on hardware: the wrist camera loses the
+            # cube on descent, so re-detecting dragged the target further off).
             obs = build_obs(q, target, cube, cube_yaw, limits, raw_load=None, qd=qd)
             action, _ = model.predict(obs_fn(obs), deterministic=True)
             action = np.asarray(action, float).reshape(-1)

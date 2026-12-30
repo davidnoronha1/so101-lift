@@ -10,7 +10,7 @@ The arm is an SO-101-style follower (Feetech STS3215 servos) with its own servo 
 
 *One rollout of the shipped PPO policy, CB, from left to right. The cube finished 94 mm above its starting height.*
 
-**How well does it work?** CB achieved **85.3% held-lift success** across 150 simulated trials covering 25 cube positions, with a mean terminal lift of 93 mm. That benchmark supplied the initial cube pose from the simulator. The earlier hybrid controller demonstrated a physical pick-and-lift using a learned grasp and a scripted lift. A hardware success rate for CB is still unreported. [Training results](docs/TRAINING.md) · [Hardware experiments](docs/dev-log/CC9.md)
+**How well does it work?** CB achieved **85.3% held-lift success** across 150 simulated trials covering 25 cube positions, with a mean terminal lift of 93 mm. That benchmark supplied the initial cube pose from the simulator. The earlier hybrid controller demonstrated a physical pick-and-lift using a learned grasp and a scripted lift. A hardware success rate for CB is still unreported. [Training results](docs/TRAINING.md) · [Engineering challenges](docs/CHALLENGES.md)
 
 ## How the arm decides what to do
 
@@ -42,13 +42,15 @@ flowchart TD
 
 ## What changed between the first grasp and the learned lift?
 
-1. **The gripper folded into the upper arm.** Each joint could be within its limits while two links still collided. We taught the simulator to end an episode on that collision and gave the policy a simpler first objective, a firm, sustained grasp. Run BH recorded zero collisions in 60 simulation trials. On hardware it reached the table about 24 mm beside the cube. [Grasp experiments](docs/dev-log/CC6.md)
+Training runs are named with two-letter IDs (BA … CE) in the order they were started; [TRAINING.md](docs/TRAINING.md) lists them all.
 
-2. **The real table and the simulated table were at different heights.** We replayed the miss in simulation and measured the physical gripper at known poses. The base sat about 15 mm higher than the model assumed. Early retrains appeared to hit a ceiling even after we lowered the virtual table. MuJoCo was still resolving contact against the old plane. Recomputing its model constants made the physics match the intended geometry. [Physical measurements](docs/dev-log/CC7.md) · [Contact-plane diagnosis](docs/dev-log/CC9.md)
+1. **The gripper folded into the upper arm.** Each joint could be within its limits while two links still collided. We taught the simulator to end an episode on that collision and gave the policy a simpler first objective, a firm, sustained grasp. Run BH recorded zero collisions in 60 simulation trials. On hardware it reached the table about 24 mm beside the cube. [Details](docs/CHALLENGES.md#1-the-gripper-folded-into-its-own-arm)
 
-3. **The servos lagged behind successive targets.** Extra training variation did little for a miss that kept landing on the same side. In the grasp controller, waiting for the arm to approach each target cut the lateral error from about 25 mm to 5–6 mm. With a reliable grasp, a scripted upward motion produced the first end-to-end hardware lift. That controller is preserved in [deploy_hybrid.py](so101_lift/deployment/deploy_hybrid.py). [Hardware trials](docs/dev-log/CC9.md)
+2. **The real table and the simulated table were at different heights.** We replayed the miss in simulation and measured the physical gripper at known poses. The base sat about 15 mm higher than the model assumed. Early retrains appeared to hit a ceiling even after we lowered the virtual table. MuJoCo was still resolving contact against the old plane. Recomputing its model constants made the physics match the intended geometry. [Physical measurements](docs/CHALLENGES.md#3-the-arm-base-sat-higher-than-the-model) · [Contact-plane diagnosis](docs/CHALLENGES.md#5-a-bias-is-not-a-variance-problem-and-the-table-was-not-where-the-code-said)
 
-4. **A policy that had mastered grasping struggled to discover lifting.** Five attempts to extend the grasp policy fell short. We trained reach, grasp, and lift together from scratch and let recent success determine the difficulty. The first target was 5 mm. Once success reached 50% over at least 150 recent episodes, the target rose by 7.5 mm, up to 80 mm. CB reached the full target after roughly 502,000 training steps. Later attempts to square the grasp or reduce jitter scored below CB, so CB remains the shipped checkpoint. [Curriculum and run comparisons](docs/dev-log/CC10.md) · [Full project story](docs/STORY.md)
+3. **The servos lagged behind successive targets.** Extra training variation did little for a miss that kept landing on the same side. In the grasp controller, waiting for the arm to approach each target cut the lateral error from about 25 mm to 5–6 mm. With a reliable grasp, a scripted upward motion produced the first end-to-end hardware lift. That controller is preserved in [deploy_hybrid.py](so101_lift/deployment/deploy_hybrid.py). [Details](docs/CHALLENGES.md#5-a-bias-is-not-a-variance-problem-and-the-table-was-not-where-the-code-said)
+
+4. **A policy that had mastered grasping struggled to discover lifting.** Five attempts to extend the grasp policy fell short. We trained reach, grasp, and lift together from scratch and let recent success determine the difficulty. The first target was 5 mm. Once success reached 50% over at least 150 recent episodes, the target rose by 7.5 mm, up to 80 mm. CB reached the full target after roughly 502,000 training steps. Later attempts to square the grasp or reduce jitter scored below CB, so CB remains the shipped checkpoint. [Curriculum and run comparisons](docs/TRAINING.md) · [All engineering challenges](docs/CHALLENGES.md)
 
 ## Where the code lives
 
@@ -109,9 +111,16 @@ Install the full [requirements](requirements.txt), including LeRobot. Calibratio
 3. **Check the composed system.** Verify [localization](scripts/calibration/check_localization.py) against a known cube position and run the [collision-limit checks](scripts/calibration/check_deploy_limits.py).
 4. **Run the demo.** Review the interpreter path, serial port, camera index, marker size, and calibration paths in [scripts/deployment/demo.sh](scripts/deployment/demo.sh). Place the cube about 22 cm straight ahead. On a calibrated rig, `./scripts/deployment/demo.sh` homes the arm and sends live motor commands.
 
-Deployment writes timestamped logs to `logs/deploy/`. Saved training transcripts live in `logs/training/`, and sign-check frames and past calibration fits live in `logs/calibration/`. Model checkpoints live in `runs/`.
+Deployment writes timestamped logs to `logs/deploy/` (ignored by git). Model checkpoints live in `runs/`; only the shipped CB checkpoint is committed.
 
-For the underlying design decisions, see the [simulation notes](docs/SIM_PT1.md), [reward and RL notes](docs/RL.md), and [diagnostic experiments](scripts/diagnostics/).
+## Further reading
+
+- [docs/CHALLENGES.md](docs/CHALLENGES.md): the sim-to-real problems in the order they were hit, and what fixed them
+- [docs/TRAINING.md](docs/TRAINING.md): the shipped policy, domain randomization, curriculum and full run history
+- [docs/RL.md](docs/RL.md): PPO, the reward function and every training hyperparameter explained
+- [docs/SIMULATION.md](docs/SIMULATION.md): simulation bring-up notes (reward, perception and calibration bugs, hardware measurements)
+- [docs/HARDWARE.md](docs/HARDWARE.md): servo IDs, joint names, tick ranges and power requirements of this arm
+- [scripts/diagnostics/](scripts/diagnostics/): diagnostic and ablation scripts
 
 ## License and credits
 

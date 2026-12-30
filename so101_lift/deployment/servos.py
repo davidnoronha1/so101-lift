@@ -84,7 +84,7 @@ def wait_settle(bus, goal: np.ndarray, limits: np.ndarray, tol_rad: float,
     (measured 100-150ms), MORE than the 1-2 steps the policy trained against --
     has caught up. So the policy reacts to a q that lags more on hardware than in
     sim, over-drives the base swing, and bakes a systematic +x lateral overshoot
-    into the committed target early in the descent (CC8: BH and BK4 both land
+    into the committed target early in the descent (hardware runs of BH and BK4 both land
     ~2.3-2.9cm past the cube, same side, every run). Waiting for present~=goal
     each step forces the arm to actually TRACK the commanded trajectory
     step-for-step, removing the lag/momentum that causes the overshoot."""
@@ -105,8 +105,7 @@ def wait_settle(bus, goal: np.ndarray, limits: np.ndarray, tol_rad: float,
 def dump_present_vs_goal(bus, log=None):
     """Steady-state servo tracking readout: Present vs Goal for every joint, in
     ticks and physical degrees (sign-correct via ticks_to_rad). Run at a freeze/
-    stall to split the two remaining hypotheses for the deploy miss (CC6 sec 6.5,
-    sec 8): a servo that has NOT reached its commanded angle (d_deg != 0 -> a
+    stall to split the two remaining hypotheses for the deploy miss: a servo that has NOT reached its commanded angle (d_deg != 0 -> a
     controls/tracking problem: P-gain, backlash) vs a servo that HAS (d_deg ~= 0
     while the gripper is still off -> FK/geometry -> signcheck.py). Reads only."""
     pres = bus.sync_read("Present_Position", normalize=False)

@@ -36,7 +36,7 @@ TICK2RAD = 2.0 * np.pi / TICKS_PER_REV
 # via `rad_to_ticks -> servo -> arm` (the same path deploy.py uses). Record in
 # signcheck.json. Read the history below before ever changing the last column.
 #
-# Three hardware sessions, and only the third is worth anything:
+# Three hardware sign checks, and only the third is worth anything:
 #
 #   verify_on_hardware.py -> hardware_verification.json  -1 -1 +1 -1 -1 +1
 #   signcheck.py v1       -> signcheck_v1_render.json    +1 +1 +1 +1 +1 +1

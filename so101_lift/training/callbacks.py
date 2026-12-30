@@ -99,8 +99,8 @@ class EntropyAnneal(BaseCallback):
 
     nexus's third decisive finding. The floor is the whole point: a coefficient
     that decays to ~0 lets the policy settle into the reaching local optimum and
-    never leave, which is exactly the 'grasp and park' behaviour §6 diagnosed
-    from the reward side. Annealing completes at 50% of the run so the back half
+    never leave, which is exactly the 'grasp and park' behaviour the reward
+    analysis found. Annealing completes at 50% of the run so the back half
     trains at a constant, still-nonzero coefficient.
     """
 
@@ -151,7 +151,7 @@ class LiftHeightAnneal(BaseCallback):
 
 
 class LiftHeightGated(BaseCallback):
-    """SUCCESS-GATED lift-height curriculum (the CC9 §11 fix).
+    """SUCCESS-GATED lift-height curriculum.
 
     The step-based LiftHeightAnneal above raises the bar on a clock, so it
     outruns a policy that has not yet mastered the current height -- exactly the

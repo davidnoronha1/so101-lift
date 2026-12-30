@@ -210,12 +210,13 @@ def scripted_align(bus, q, cube_yaw, limits, max_delta, control_hz,
     Root cause (2026-08-28): BQ's training reward (lift_env align_floor=0.5)
     only ever gives partial credit for staying diagonal, so the policy
     converges to a real but nonzero ~13deg yaw error at grasp (see
-    runs/BQ_grasp_clean_03delta.log yaw_err_deg) -- on a 30mm cube that is
+    yaw_err_deg in run BQ's training log) -- on a 30mm cube that is
     enough to consistently clip a corner instead of a face. This is a stopgap:
     it does not touch the policy, it just corrects the wrist angle at the last
     moment using the SAME cube-yaw estimate the policy already had. The real
-    fix is retraining with a stricter align_floor so the policy needs no help;
-    see CC9 notes.
+    fix is retraining with a stricter align_floor so the policy needs no help
+    (later tried in run CC; it collapsed lift success, so this stays a deploy-side
+    correction).
 
     Estimates d(jaw_yaw)/d(q4) by finite difference (not assumed 1:1) since
     jaw_yaw depends on the whole chain, then solves for the joint-4 delta that

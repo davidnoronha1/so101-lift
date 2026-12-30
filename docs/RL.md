@@ -1,6 +1,6 @@
-# RL.md — PPO, the reward function, and the full training setup
+# PPO, the reward function, and the training setup
 
-*Companion to TRAINING.md. That file is the "what happened" report; this one is the "how does this actually work" explanation — the algorithm, the math behind the reward, and every hyperparameter, spelled out.*
+*Companion to [TRAINING.md](TRAINING.md). That file is the "what happened" report; this one is the "how does this actually work" explanation — the algorithm, the math behind the reward, and every hyperparameter, spelled out.*
 
 ---
 

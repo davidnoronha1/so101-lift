@@ -13,7 +13,7 @@ deploy-*.log
 logs/
 /calibration/calibration.npz
 
-# Claude Code session state
+# Local tool state
 .claude/
 
 # Misc scratch outputs

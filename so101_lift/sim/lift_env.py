@@ -317,7 +317,7 @@ class SO101LiftEnv(gym.Env):
 
         include_table=False is the TRAINING predicate. The OOD deploy jam is a
         SELF-collision (gripper Moving_Jaw into Upper_Arm), never a table contact
-        -- see [[deploy-collision-guard]]. Counting table contacts in the reward
+        -- see deployment/collision.py. Counting table contacts in the reward
         punishes the gripper's Fixed_Jaw grazing the table while grasping a cube
         that SITS on the table (legitimate, necessary), which makes grasp
         unlearnable: isolation runs gave collision-penalty-only -> grasp_rate 0

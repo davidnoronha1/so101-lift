@@ -294,7 +294,7 @@ class TaskConfig:
     # high). When >0, __init__ lowers the table plane by this and reset() spawns the
     # cube on the lowered table (centre at cube_half - base_riser_m), so the whole
     # sim matches the real rig and the policy trains IN-distribution for it. Default
-    # 0.0 keeps every prior run byte-identical. See CC6 / deploy BASE_RISER_M.
+    # 0.0 keeps every prior run byte-identical. See deploy BASE_RISER_M.
     base_riser_m: float = 0.0
     # Cube spawn annulus in the base frame (metres, radians).
     #
@@ -329,7 +329,7 @@ class TaskConfig:
     # generous (~0.015-0.02) so a policy trained on privileged truth stops
     # relying on perfect localization; deploy-20260821-171713 dove into the table
     # because the latched cube z was 2cm off and the easy policy had never seen
-    # cube-position error. See [[cc5-collision-penalty-table-trap]].
+    # cube-position error.
     cube_obs_noise_m: float = 0.0
     # Clamp the COMMANDED target every step so it never drives a link into a
     # self-collision or more than floor_pen_m through the table -- the SAME guard
@@ -339,7 +339,7 @@ class TaskConfig:
     # is a torque overload (deploy-20260821-171713), and clamping it at deploy
     # time then drops an unclamped policy's grasp to ~0. Training under the clamp
     # makes the learned grasp hardware-feasible. Default False keeps existing runs
-    # byte-identical. See [[cc5-collision-penalty-table-trap]].
+    # byte-identical.
     floor_clamp: bool = False
     floor_pen_m: float = 0.006
     # Train a GRASP-ONLY policy: a firm grasp held success_hold_steps is itself

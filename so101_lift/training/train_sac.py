@@ -267,8 +267,8 @@ def main():
                    help="PPO minibatches per epoch (nexus: 32)")
     # nexus's third decisive finding: a strong entropy warm-start with a NONZERO
     # floor. The floor is the point -- it keeps exploration alive late so the
-    # policy can escape the reaching local optimum. Note this cuts against §8's
-    # "exploration was never the bottleneck", which was measured under SAC's auto
+    # policy can escape the reaching local optimum. Note this cuts against the earlier
+    # finding that "exploration was never the bottleneck", which was measured under SAC's auto
     # tuner (it collapses to ~0.0003 by 60k regardless of reward). That finding
     # may simply not transfer to PPO.
     p.add_argument("--ent-start", type=float, default=0.03,
@@ -292,7 +292,7 @@ def main():
     p.add_argument("--lift-height-anneal-steps", type=int, default=None,
                    metavar="N", help="steps over which the lift-height curriculum "
                                      "ramps (default: 60%% of --steps).")
-    # SUCCESS-GATED lift curriculum (CC9 §11): raise the bar on mastery, not on a
+    # SUCCESS-GATED lift curriculum: raise the bar on mastery, not on a
     # clock. Prefer this over --lift-height-anneal-steps for a from-scratch lift.
     p.add_argument("--lift-gated", action="store_true",
                    help="success-gated lift-height curriculum: start the bar at "
@@ -324,8 +324,8 @@ def main():
                         "and deploy.py MUST load them or the policy sees "
                         "differently-scaled observations than it trained on.")
     # There has never been a --seed here, which is why essentially every verdict
-    # in this project rests on a single run -- the §7 failure mode, structurally
-    # baked into the tooling. nexus quotes 0.97/0.985/0.965/0.97 across 4 seeds;
+    # in this project rests on a single run -- run-to-run noise can masquerade
+    # as an effect, and the tooling never guarded against it. nexus quotes 0.97/0.985/0.965/0.97 across 4 seeds;
     # we have been comparing single runs differing by less than that spread.
     p.add_argument("--seed", type=int, default=None)
     # THE fix for the `mid` collapse, if the diagnosis is right. M/N/T all warm-
@@ -345,7 +345,7 @@ def main():
                    help="with --init: load the actor, reinitialise the critic")
     # `easy` sets action_delta_penalty=0.0; `mid` and `full` leave it at 0.002.
     # So the REWARD CHANGES at the easy->mid boundary, which is exactly the case
-    # CC2 §13 measured as harmful and forbade warm-starting across. Observed in
+    # earlier experiments measured as harmful and forbade warm-starting across. Observed in
     # runs/Z_mid_actoronly: -0.00379/step = -0.61 per 160-step episode, against a
     # total shaped budget of 1.0. A policy that learned to grasp with zero
     # smoothness cost is handed a bill worth 61% of everything the task pays.
@@ -380,7 +380,7 @@ def main():
     # Every eval in this project graded on the NOMINAL plant (DR off), so a policy
     # trained WITH DR was always scored on S1's home turf and best_model captured
     # nominal peak, not robustness. With --eval-dr the held-out eval keeps the
-    # stage's DR on, so best_model is selected for DR robustness. See CC4 §3.
+    # stage's DR on, so best_model is selected for DR robustness.
     p.add_argument("--eval-dr", action="store_true",
                    help="keep the stage's DR ON in the eval env (default: off). "
                         "Selects best_model for robustness, not nominal peak.")

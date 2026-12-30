@@ -32,7 +32,7 @@ def would_collide(q, margin: float = 0.003, include_table: bool = True,
     cube (verified in sim; matches the hardware 153/160 trim). The real OOD
     hazard is the SELF-collision jam, which include_table=False still catches.
     This mirrors lift_env._in_collision(include_table=False) so sim and hardware
-    agree on what a jam is. See [[cc5-collision-penalty-table-trap]].
+    agree on what a jam is.
     include_table=True (default) is kept for check_deploy_limits.py diagnostics.
     """
     import mujoco

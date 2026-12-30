@@ -8,10 +8,10 @@ final .npz defaults to calibration_<ts>.npz. In live mode 'q' quits the
 capture loop and calibrates immediately.
 
 Usage:
-    python3 calibrate.py --images /path/to/images
-    python3 calibrate.py --camera 0 --frames 15
-    python3 calibrate.py --camera 0 --out my.npz          # explicit output name
-    python3 calibrate.py --images captured_frames_20260820_143025  # re-calibrate later
+    python scripts/hardware_setup/calibrate_camera.py --images /path/to/images
+    python scripts/hardware_setup/calibrate_camera.py --camera 0 --frames 15
+    python scripts/hardware_setup/calibrate_camera.py --camera 0 --out my.npz          # explicit output name
+    python scripts/hardware_setup/calibrate_camera.py --images captured_frames_20260820_143025  # re-calibrate later
 """
 
 import argparse
@@ -252,7 +252,7 @@ def main():
         total = len(objpoints)
         if frame_dir:
             print(f"\nCaptured {len(objpoints)} frame(s) to {frame_dir}/.")
-            print(f"Re-calibrate later with: python3 calibrate.py --images {frame_dir}")
+            print(f"Re-calibrate later with: python scripts/hardware_setup/calibrate_camera.py --images {frame_dir}")
 
     if args.out is None:
         args.out = f"calibration_{ts}.npz"

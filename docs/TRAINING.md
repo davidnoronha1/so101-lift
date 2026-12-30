@@ -1,11 +1,11 @@
 # Training report: the pick-and-lift policy
 
-*Written 2026-08-31, covering the state through run CE.*
+*State as of August 2026, through run CE. Runs are named with two-letter IDs in the order they were started; section 5 lists them. For the hardware-side debugging that preceded these runs, see [CHALLENGES.md](CHALLENGES.md).*
 
 ## TL;DR
 
 - **The shipped policy is `runs/CB_pixlift_from_scratch/best_model.zip`.** It picks up a cube and lifts it 8cm, entirely learned — no scripted phases.
-- Trained in simulation (MuJoCo) with a PPO reinforcement-learning algorithm, then deployed straight onto the real SO-ARM100 arm.
+- Trained in simulation (MuJoCo) with a PPO reinforcement-learning algorithm, then deployed on the physical SO-101-style arm.
 - Sim score: **85.3% lift success** across a grid of cube positions, average lift height 93mm (target was 80mm).
 - **The last two training runs (CD, CE) tried to fix a jitter problem by penalizing it during training — both made things *worse*, not better.** The jitter fix that actually worked was applied at deploy time instead (a simple smoothing filter on the commands sent to the servos), not by retraining.
 
@@ -62,7 +62,7 @@ Plus a couple of penalties layered on:
 - **Action-delta penalty** — discourages jerky, high-frequency movement (penalizes *changing* the action a lot step-to-step, not moving in general — you want it to move confidently, just not twitchily).
 - **Out-of-bounds / self-collision penalties** — stop the arm from driving itself into an unreachable or physically dangerous pose.
 
-A subtlety worth knowing: early on, the reward gave the arm no reason to *align its gripper with a face of the cube* before closing (a cube is a 90°-symmetric shape, so "aligned" is really "aligned mod 90°"). The team tried adding an alignment bonus that multiplies the reaching reward, and separately tried annealing it up during training — neither one actually tightened the grasp angle (still resting around 11-12° off-square). It turned out to be a fundamentally weak lever: the effect washes out because reward paid during *approach* doesn't translate to an incentive to be square at the exact instant of closing the jaws. That's a known, accepted limitation right now, not a bug.
+A subtlety worth knowing: early on, the reward gave the arm no reason to *align its gripper with a face of the cube* before closing (a cube is a 90°-symmetric shape, so "aligned" is really "aligned mod 90°"). An alignment bonus that multiplies the reaching reward was tried, and separately annealed up during training — neither one actually tightened the grasp angle (still resting around 11-12° off-square). It turned out to be a fundamentally weak lever: the effect washes out because reward paid during *approach* doesn't translate to an incentive to be square at the exact instant of closing the jaws. That's a known, accepted limitation right now, not a bug.
 
 ## 4. The curriculum: don't ask for the hard thing on day one
 

@@ -1,11 +1,13 @@
-# SO101Lift — sim2real cube lift, part 1
+# Simulation bring-up notes
 
-Status snapshot of the MuJoCo/RL stack for grasp-and-lift on `custom_arm_follower_v1`,
-covering everything established so far: what was broken, what was measured, what is
-still assumed, and what to do next.
+These notes were written at the end of simulation bring-up, before any of the grasp or lift
+policies described in [TRAINING.md](TRAINING.md) existed. They record the bugs found while
+making the MuJoCo task solvable and honest, the hardware measurements the simulator is built
+on, and the plan at that point. Status lines and "open problems" below are as of that
+snapshot; most were resolved later (see [CHALLENGES.md](CHALLENGES.md)).
 
-**One-line status:** the sim is solvable and honest, the perception layer works and is
-measured, hardware calibration is verified — but no policy grasps reliably yet
+**Status at the time:** the simulation was solvable and honest, the perception layer worked
+and was measured, and hardware calibration was verified, but no policy grasped reliably yet
 (grasp 15%, lift 2.5% after 300k steps of the `easy` stage).
 
 ---
@@ -14,19 +16,19 @@ measured, hardware calibration is verified — but no policy grasps reliably yet
 
 | file | role |
 |---|---|
-| `so101_calib.py` | tick↔radian bridge. **The only place raw ticks may appear.** |
+| `so101_lift/so101_calib.py` | tick↔radian bridge. **The only place raw ticks may appear.** |
 | `scenes/scene_lift.xml` | table, 30 mm cube with 6 ArUco faces, `wrist` camera only |
 | `scenes/so_arm100.xml` | Menagerie model + wrist camera (`fovy` corrected) |
-| `rewards.py` | reward/grasp primitives vendored from `so101-nexus` |
-| `aruco_pose.py` | cube pose from ArUco. **Shared verbatim by sim and hardware** |
-| `lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
-| `smoke_test.py` | pre-flight gate — run before every campaign |
-| `train_sac.py` | SAC, `easy → mid → full → vision` |
-| `eval_policy.py` | checkpoint eval + privileged-vs-aruco gap + mp4 |
+| `so101_lift/sim/rewards.py` | reward/grasp primitives adapted from `so101-nexus` |
+| `so101_lift/aruco_pose.py` | cube pose from ArUco. **Shared verbatim by sim and hardware** |
+| `so101_lift/sim/lift_env.py` | `SO101LiftEnv` / `SO101Lift-v0` |
+| `so101_lift/sim/smoke_test.py` | pre-flight gate, run before every training campaign |
+| `so101_lift/training/train_sac.py` | SAC (later also PPO), `easy → mid → full → vision` |
+| `so101_lift/training/eval_policy.py` | checkpoint eval + privileged-vs-aruco gap + mp4 |
 | `scripts/calibration/signcheck.py` | verifies joint directions against the simulated motion |
-| `sysid.py` | fits actuator params to real step responses |
-| `measure_load.py` | characterises `Present_Load` for the observation |
-| `deploy.py` | real-arm rollout. Thin shim by design |
+| `scripts/calibration/sysid.py` | fits actuator params to real step responses |
+| `scripts/calibration/measure_load.py` | characterises `Present_Load` for the observation |
+| `so101_lift/deployment/deploy.py` | real-arm rollout. Thin shim by design |
 
 ---
 
@@ -208,7 +210,7 @@ Recalibrated from 141 frames with `CALIB_FIX_K3` + one rejection round:
 wanders 236→251→234→258. RMS is a lying metric here; the spec-sheet FOV is the
 only external check. `--reject-rounds` defaults to 1 for this reason.
 
-### Sysid (from `sysid_log.npz`)
+### Sysid (from the recorded step-response log, not included in the repository)
 
 | param | was (guessed) | fitted |
 |---|---|---|
