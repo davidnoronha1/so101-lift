@@ -4,6 +4,8 @@ Sim-to-real reinforcement learning for a low-cost six-servo arm: a PPO policy tr
 
 The arm is an SO-101-style follower (Feetech STS3215 servos) with its own servo IDs, joint naming and tick ranges; [docs/HARDWARE.md](docs/HARDWARE.md) lists the differences from a stock SO-101.
 
+**[Live demo](https://so101-lift.neswk.workers.dev):** place the cube and watch CB run in your browser. MuJoCo runs as WebAssembly and the policy runs in JavaScript ([web/](web/), built by [scripts/web/](scripts/web/)). The page also has a video of a physical pick-and-lift.
+
 **Tech stack:** Python, MuJoCo, Gymnasium, Stable-Baselines3 (PPO/SAC), PyTorch, OpenCV (ArUco, camera and hand-eye calibration), LeRobot's Feetech motor bus for hardware.
 
 ![Three frames from a MuJoCo rollout showing the open gripper above the cube, the jaws closing around it, and the cube held clear of the table](docs/images/cb-lift.jpg)

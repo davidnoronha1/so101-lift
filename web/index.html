@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>so101-lift · learned cube lift, live in your browser</title>
+<meta name="description" content="A PPO policy trained in MuJoCo picks up a 30 mm cube with a low-cost six-servo arm. Place the cube and watch the policy run live in MuJoCo WebAssembly.">
+<meta property="og:title" content="so101-lift · learned cube lift, live in your browser">
+<meta property="og:description" content="A PPO policy trained in MuJoCo picks up a 30 mm cube with a low-cost six-servo arm. Place the cube and watch it run live.">
+<meta property="og:image" content="https://so101-lift.neswk.workers.dev/img/social.png">
+<meta property="og:url" content="https://so101-lift.neswk.workers.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='3' fill='%23d9412f'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23fff'/%3E%3Crect x='13' y='13' width='4' height='4' fill='%231d1f23'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.14.0/mujoco.js"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>so101-lift</h1>
+    <p class="lede">A PPO policy trained in MuJoCo reaches, grasps and lifts a 30&nbsp;mm cube 8&nbsp;cm with a low-cost six-servo arm. The physics and the policy below run live in your browser. Click the table to place the cube.</p>
+  </div>
+  <nav><a href="https://github.com/davidnoronha1/so101-lift">Source on GitHub</a></nav>
+</header>
+
+<main>
+  <section class="viewer">
+    <div id="stage" aria-label="Live MuJoCo simulation. Click the table to place the cube; drag to orbit, scroll to zoom.">
+      <div id="loading"><div class="bar"><span id="load-bar"></span></div><span id="load-text">Loading MuJoCo…</span></div>
+      <div class="hud">
+        <span id="phase" class="pill">–</span>
+        <span id="readout"></span>
+      </div>
+      <div class="hint-overlay" id="hint">Click the table to place the cube · drag to orbit</div>
+    </div>
+    <div class="toolbar">
+      <button id="random" type="button">Random spot</button>
+      <button id="again" type="button">Run again</button>
+      <label class="yaw">Cube yaw <input id="yaw" type="range" min="-45" max="45" step="1" value="0"> <output id="yaw-out">0°</output></label>
+      <label>Speed
+        <select id="speed">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+    </div>
+    <svg id="chart" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="Cube height over the episode"></svg>
+  </section>
+
+  <aside class="panel">
+    <div class="stat">
+      <div class="big" id="rate">85.3%</div>
+      <div class="sub">held-lift success over the repository's 150-trial simulated benchmark</div>
+    </div>
+    <div class="stat small">
+      <div class="big" id="session">–</div>
+      <div class="sub">held lifts in your runs on this page</div>
+    </div>
+
+    <h2>On the table</h2>
+    <ul class="legend">
+      <li><span class="sw region"></span>Where training spawned the cube. Outside it, expect more misses.</li>
+      <li><span class="sw dot good"></span>Benchmark position, 6 of 6 yaws lifted</li>
+      <li><span class="sw dot mid"></span>Some yaws lifted</li>
+      <li><span class="sw dot bad"></span>Fewer than half lifted</li>
+    </ul>
+
+    <h2>Run</h2>
+    <dl class="facts" id="facts"></dl>
+  </aside>
+</main>
+
+<section class="band">
+  <h2>One lift, frame by frame</h2>
+  <figure class="strip">
+    <img src="img/filmstrip.webp" width="2276" height="560" loading="lazy"
+         alt="Four simulator frames: the gripper reaches over the cube, closes on it, lifts it 34 mm, and holds it 94 mm above the table">
+    <figcaption>The policy controls every phase, with no scripted reach or lift. This rollout's cube finished 94&nbsp;mm up, 3.6&nbsp;s after the start.</figcaption>
+  </figure>
+</section>
+
+<section class="band">
+  <h2>How it works</h2>
+  <div class="split">
+    <figure>
+      <img src="img/wristcam.webp" width="960" height="720" loading="lazy"
+           alt="Wrist-camera view of the cube with two detected ArUco markers outlined and the estimated cube axes drawn from its centre">
+      <figcaption>The simulated wrist camera at the home pose, passed through the repository's ArUco pipeline. Outlines mark the detected faces. The arrows show the estimated cube pose, which lands within half a millimetre of the true one.</figcaption>
+    </figure>
+    <div class="prose">
+      <h3>See once, then steer by feel</h3>
+      <p>Every face of the cube carries an ArUco marker. Before the reach, the wrist camera locates the cube: marker corners give the cube pose relative to the camera, hand-eye calibration places the camera on the gripper, and the joint angles place the gripper relative to the base.</p>
+      <p>The camera loses sight of the cube as the gripper descends, so the policy never looks again. It steers from joint feedback and the latched cube estimate, 20 times a second. On hardware, re-detecting during the approach made the grasp <em>worse</em>.</p>
+      <h3>Where it succeeds</h3>
+      <p>The benchmark scores six cube yaws at each of 25 positions. Click a cell to run that spot in the simulator above.</p>
+      <div id="heatmap" role="group" aria-label="Benchmark success by cube position"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>What it took to work on hardware</h2>
+  <p class="intro">Most failures looked alike from the outside ("it isn't grasping"), but each had a different cause, and several fixes that looked obviously right made things worse.</p>
+  <div class="cards">
+    <article class="card">
+      <img src="img/self-collision.webp" width="800" height="500" loading="lazy"
+           alt="The arm folded so the jaw presses into the upper arm, with both colliding links shaded red">
+      <h3>The gripper folded into its own arm</h3>
+      <p>Each joint stayed within its limits while two links collided, so no joint range could prevent it. The simulator now runs the hardware's collision guard on every commanded target.</p>
+    </article>
+    <article class="card">
+      <img src="img/riser.webp" width="800" height="500" loading="lazy"
+           alt="Close side view of the arm's base plate sitting 15 millimetres above the table surface">
+      <h3>The base sat 15&nbsp;mm higher than the model</h3>
+      <p>Measuring known poses found the height error. Lowering the virtual table didn't help at first: MuJoCo had baked the table plane's position at compile time, and recomputing the model constants fixed it.</p>
+    </article>
+    <article class="card number">
+      <div class="figure-num">25&nbsp;mm <span>→</span> 5–6&nbsp;mm</div>
+      <h3>The servos lagged their targets</h3>
+      <p>The miss always landed on the same side, which made it a bias, so more domain randomization couldn't average it out. Waiting for the arm to approach each target before sending the next one cut the lateral error from about 25&nbsp;mm to 5–6&nbsp;mm.</p>
+    </article>
+    <article class="card number">
+      <div class="figure-num">5&nbsp;mm <span>→</span> 80&nbsp;mm</div>
+      <h3>Lifting had to be learned from scratch</h3>
+      <p>Five attempts to extend a finished grasp policy collapsed its exploration. Training reach, grasp and lift together, with the height bar raised by 7.5&nbsp;mm each time success passed 50%, reached the full 80&nbsp;mm after about 500k steps.</p>
+    </article>
+  </div>
+</section>
+
+<section class="hardware" id="hardware" hidden>
+  <h2>On the physical arm</h2>
+  <video id="hw-video" controls playsinline muted preload="metadata" poster="media/hardware-poster.jpg">
+    <source src="media/hardware.mp4" type="video/mp4">
+  </video>
+  <p class="caption">A physical pick-and-lift, recorded in August 2026. This run uses the hybrid controller (<a href="https://github.com/davidnoronha1/so101-lift/blob/master/so101_lift/deployment/deploy_hybrid.py"><code>deploy_hybrid.py</code></a>): a learned policy reaches and grasps, then a scripted motion lifts once the grasp is detected. The fully learned policy in the simulator above has not yet been scored on hardware. Video cropped, background blurred, audio removed.</p>
+</section>
+
+<section class="notes">
+  <div>
+    <h3>What is running</h3>
+    <p>MuJoCo 3.14, compiled to WebAssembly, steps the same arm model the policy trained on, with the measured servo gains, friction, backlash and 50–100&nbsp;ms command delay. Every 50&nbsp;ms, CB's actor network evaluates in JavaScript and outputs six joint moves, each capped at 0.03&nbsp;rad. Nothing is pre-recorded.</p>
+  </div>
+  <div>
+    <h3>What the policy sees</h3>
+    <p>The policy reads 30 values: joint angles and velocities, gripper position and opening, cube position and yaw, and the gripper-to-cube offset. The cube pose is fixed when you place it, just as the hardware camera reads it once before the reach. The policy trained from scratch, and its lift target rose from 5&nbsp;mm to 80&nbsp;mm as success improved.</p>
+  </div>
+  <div>
+    <h3>Credits</h3>
+    <p>Arm meshes derive from the SO-ARM100 model in <a href="https://github.com/google-deepmind/mujoco_menagerie">MuJoCo Menagerie</a> (Apache&nbsp;2.0). Physics: <a href="https://github.com/google-deepmind/mujoco">MuJoCo</a> (Apache&nbsp;2.0). Rendering: <a href="https://threejs.org">three.js</a> (MIT).</p>
+  </div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
