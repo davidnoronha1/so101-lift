@@ -10,9 +10,9 @@ The arm is an SO-101-style follower (Feetech STS3215 servos) with its own servo 
 
 ![Three frames from a MuJoCo rollout showing the open gripper above the cube, the jaws closing around it, and the cube held clear of the table](docs/images/cb-lift.jpg)
 
-*One rollout of the shipped PPO policy, CB, from left to right. The cube finished 94 mm above its starting height.*
+*One rollout of the shipped PPO policy, CB, from left to right: approach, grasp, held lift. The cube finished 94 mm above its starting height. The translucent green dot is a fixed visual marker in the scene file; it is not the lift target and the reward never reads it.*
 
-**How well does it work?** CB achieved **85.3% held-lift success** across 150 simulated trials covering 25 cube positions, with a mean terminal lift of 93 mm. That benchmark supplied the initial cube pose from the simulator. The earlier hybrid controller demonstrated a physical pick-and-lift using a learned grasp and a scripted lift. A hardware success rate for CB is still unreported. [Training results](docs/TRAINING.md) · [Engineering challenges](docs/CHALLENGES.md)
+**How well does it work?** CB achieved **85.3% held-lift success** across 150 simulated trials covering 25 cube positions, with a mean terminal lift of 93 mm. A trial counts as a *held lift* when both jaws grip the cube and it stays more than 80 mm above its starting height for 5 consecutive control steps (0.25 s); higher is better. *Terminal lift* is the cube's height above its start when the episode ends, averaged over all 150 trials, failures included. That benchmark supplied the initial cube pose from the simulator. The earlier hybrid controller demonstrated a physical pick-and-lift using a learned grasp and a scripted lift. A hardware success rate for CB is still unreported. [Training results](docs/TRAINING.md) · [Engineering challenges](docs/CHALLENGES.md)
 
 ## How the arm decides what to do
 
@@ -36,7 +36,7 @@ flowchart TD
 
 <img src="calibration/home_wristcam.png" alt="Simulated wrist-camera view at home, with markers visible on two cube faces" width="360">
 
-*The simulated wrist camera at home. Either visible face can identify the cube before the arm descends.*
+*The simulated wrist camera at home. Each black square is one face's ArUco marker inside its white border, and the grey shape at lower left is part of the gripper. Either visible face can identify the cube before the arm descends.*
 
 **Policy and training.** The observation contains joint angles, velocities, load channels (zeroed for CB), gripper position and opening, cube position and yaw, and the offset from gripper to cube. PPO outputs one small move per joint, capped at 0.03 radians per control step for CB. During training, MuJoCo checks for opposing forces on the two jaws and measures how far the cube rises. A held lift earns task success. [Gymnasium environment](so101_lift/sim/lift_env.py) · [Trainer](so101_lift/training/train_sac.py)
 

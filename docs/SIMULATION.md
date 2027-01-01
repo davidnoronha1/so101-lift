@@ -39,7 +39,7 @@ and was measured, and hardware calibration was verified, but no policy grasped r
 Three of four reward terms were raw state values rather than potential deltas.
 Since success terminates the episode, hovering just below the success height
 strictly dominated completing the lift. Measured on identical scripted
-trajectories:
+trajectories (episode return, the summed reward; a correct reward scores the finished lift higher):
 
 | | scripted lift | hover at 7.9 cm |
 |---|---|---|
@@ -80,7 +80,7 @@ which pad touches what. Replaced with six normalised actuator forces
 ### 2.5 The smoothness penalty taught the policy to freeze
 
 `action_delta_penalty = 0.002` was sized on episode totals. SAC's critic sees
-per-step:
+per-step (mean reward per step from the reaching term and from the smoothness penalty):
 
 | | reaching/step | penalty/step |
 |---|---|---|
@@ -129,7 +129,7 @@ and warns when a nominal is zero.
 ### `Present_Load` — measured, and only one channel of six survives
 
 `measure_load.py` on hardware, with the sim-side counterpart measured over 12
-scripted grasps:
+scripted grasps. Values are normalised load: in sim, actuator force ÷ force range, where −1 means saturated; on hardware, `Present_Load` as a fraction of full scale, with raw counts in brackets.
 
 | state | sim (`actuator_force/forcerange`) | hardware (`Present_Load`) |
 |---|---|---|
@@ -195,7 +195,7 @@ joint speed at 91.6°/s. `arm_base` is the only joint where **hardware** binds
 
 ### Camera
 
-Recalibrated from 141 frames with `CALIB_FIX_K3` + one rejection round:
+Recalibrated from 141 frames with `CALIB_FIX_K3` + one rejection round. `cy` is the principal point's row in pixels (the image centre is 240), `fx/fy` the focal-length ratio (closer to 1 is better), dFoV the diagonal field of view (closer to the 55° spec is better) and RMS the reprojection error (lower, but see below). Arrows in *before* mark successive earlier calibrations.
 
 | | before | after |
 |---|---|---|
@@ -211,6 +211,8 @@ wanders 236→251→234→258. RMS is a lying metric here; the spec-sheet FOV is
 only external check. `--reject-rounds` defaults to 1 for this reason.
 
 ### Sysid (from the recorded step-response log, not included in the repository)
+
+Pairs and ranges are domain-randomization bands; scales multiply the model's nominal value.
 
 | param | was (guessed) | fitted |
 |---|---|---|
@@ -235,7 +237,7 @@ rendered poses against known ground truth — all six faces converged to exact
 integer matrices. Deriving them by hand means reasoning about the mirrored
 texcoord winding and OpenCV's corner ordering simultaneously.
 
-Accuracy, cube upright across the spawn annulus, external rig camera, 300 poses:
+Accuracy, cube upright across the spawn annulus, external rig camera, 300 poses. *detect* is the share of poses where a marker was found (higher is better); position and yaw errors are against ground truth (lower is better), and p90 is the 90th-percentile position error.
 
 | resolution | detect | position median | p90 | yaw median |
 |---|---|---|---|---|
@@ -281,6 +283,8 @@ r -= action_delta_penalty * ||a_t - a_{t-1}||
 ---
 
 ## 6. Training results
+
+`grasp_rate` and `lift_rate` are the fractions of the last 200 training episodes that ended with a firm grasp and that achieved a held lift (higher is better).
 
 | run | config | grasp_rate | lift_rate |
 |---|---|---|---|

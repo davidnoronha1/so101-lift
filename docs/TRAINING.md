@@ -73,6 +73,8 @@ A policy trained to "lift 8cm" from step zero, with a fixed height bar, tends to
 
 ## 5. The run history — what was tried, in order
 
+Success percentages are simulated held-lift success: both jaws grip the cube and it stays more than 80 mm above its start for 5 control steps. Higher is better. CB's 85.3% and 93 mm (mean cube height above its start at episode end) come from the 150-trial benchmark in the [README](../README.md#run-it-in-simulation).
+
 | Run | Idea | Result |
 |---|---|---|
 | BA–BH | Early grasp-only policies (grasp is the whole task, no lift) | Got a real, working grasp — but every attempt to bolt a *scripted* lift on top after the grasp was fragile |
